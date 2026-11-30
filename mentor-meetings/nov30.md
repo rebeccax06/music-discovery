@@ -18,3 +18,4 @@ Song cards now make listening notes easier to find. The word page has a help but
 - Do our testing tasks show whether a friend can understand what the creator meant by a word? Check recruitment and session timing before the December 7 deadline. [Team testing plan](../final-proj-deliverables/f4-development-plan.md#44-user-testing-after-beta)
 
 ## Plans and decisions
+theres a current uniqueness constraint where multiple people cant pitch the same thing, need to remove this from the design and update the behavior if it needs to be
