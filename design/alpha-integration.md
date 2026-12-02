@@ -1,8 +1,8 @@
 # Alpha integration
 
-How the concepts are connected in the running app, and what is left before the alpha
-is complete. Decisions and their checks are in the [decision log](decisions.md);
-results are in [verification](verification/README.md).
+This describes the app at the alpha checkpoint. For current behavior and verification,
+see the [F5 development plan](../final-proj-deliverables/f5-development-plan.md) and
+the [current concept and composition specifications](../README.md#design).
 
 ## Scope of this build
 

@@ -29,10 +29,10 @@ SoundWall.Definitions.RemoveWord at /wall/remove
 A word's owner [adds a song](reaction:SoundWall.Examples.AddExample) to it as an
 example. Annotating accepts any context, so this reaction requires the word to belong
 to the session's user; a word that is missing and a word that belongs to someone else
-receive the same `WORD_NOT_FOUND` answer. The request must name a track from the
-checked catalog, at most five qualities from the offered vocabulary, and a note of at
-most 280 characters. The note and the qualities may both be empty. A new example is
-private.
+receive the same `WORD_NOT_FOUND` answer. The request must include a SoundCloud
+[track identity](../types.md), at most five qualities from the offered vocabulary,
+and a note of at most 280 characters. The note and the qualities may both be empty.
+A new example is private.
 
 The owner can [change an example's role, note, and qualities](reaction:SoundWall.Examples.UpdateExample),
 [share it or make it private again](reaction:SoundWall.Examples.SetExampleVisibility),
@@ -118,10 +118,12 @@ SoundWall.Reading.PreviewWall at /wall/preview
 The question mark at the top of an owner's word page explains adding songs,
 editing the description, and sharing the word with friends.
 
-The song picker and editor ask why the song fits. The picker explains each
-listening tag on hover, keyboard focus, or tap. Saved listening
-notes appear beside the qualities on the owner's song card and on any shared view
-that includes the song.
+The song picker offers a checked library and accepts pasted SoundCloud track links.
+Library songs start with four editable listening qualities, and songs added from a
+link start with none. The picker and editor ask why the song fits. Listening tags
+show their definitions on hover, keyboard focus, or tap. Saved notes appear beside
+the qualities on the owner's song card and on any shared view that includes the song.
 
 The Share button near the word opens a dialog with the audience, songs to show,
-link, and preview.
+and a copyable link. The owner can expand the preview to check what the chosen
+audience will see.

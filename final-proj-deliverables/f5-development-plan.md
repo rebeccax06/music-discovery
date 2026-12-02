@@ -1,0 +1,41 @@
+# Sound It Out F5 development plan
+
+Updated December 2, 2026. The beta focuses on a complete two-person journey. A person can explain a music word with songs, share it with a friend, and act on what the friend sends back. The public site passed its health check and served the same frontend bundle as `c1de7dc`. [F4 plan](f4-development-plan.md) · [Beta feature commit](https://github.com/rebeccax06/music-discovery/tree/c1de7dc8c62aa53ba7e2144a49558cecac36958c)
+
+## Progress since alpha
+
+| Area | What changed and why |
+| --- | --- |
+| Songs and listening notes | People can choose a library track or paste a SoundCloud track link. Library songs start with four editable listening qualities. The song form asks why the song fits the current word, and saved notes appear on the song card. Listening tags explain themselves on hover, keyboard focus, and touch. The draft description appears once there are picks to describe, and the owner can edit it. [Listening notes](../design/decisions.md#d14-put-listening-notes-next-to-the-song-and-sharing-next-to-the-word) · [Starting qualities](../design/decisions.md#d22-each-library-song-starts-with-what-a-listener-is-likely-to-hear) · [SoundCloud links](../design/decisions.md#d23-any-soundcloud-song-can-be-added-by-pasting-its-link) |
+| Sharing | Share opens next to the word in a dialog. It puts audience and song visibility together, with an expandable preview showing what friends or other visitors can actually see. Audience tips are available on hover and keyboard focus. [Share panel decisions](../design/decisions.md#d21-the-share-panel-says-almost-nothing-until-asked) |
+| Sign-in | **Continue with Commons** creates a standard Sound It Out session and returns to the page where the person started. Password accounts remain available for people outside the class. A first Commons sign-in with an occupied username asks for another name. [Commons sign-in design](../design/compositions/Commons.md) |
+| Friends | The page shows your username and lets you copy your wall link. It brings requests, friends, and incoming and outgoing suggestions together. Acceptances and suggestion updates appear on an active page without a manual reload. [Friends updates](../design/decisions.md#d15-friends-see-each-other-act-without-reloading) |
+| Suggestions | From a friend's card, someone can send a song for a shared word or for any word. The recipient can approve and add it privately from Friends or use the word page for a fuller review and a private note. Answered recommendations move to an archive so the open lists show what still needs attention. These paths reuse Pitching and Annotating through the Suggestions composition. [Suggestions design](../design/compositions/Suggestions.md) · [Archive decision](../design/decisions.md#d20-answered-suggestions-move-to-an-archive) |
+
+The concept and composition specifications and generated requests and responses are linked from the README. Local verification on `c1de7dc` passed the design check for 11 files, the assembly and generated contract checks, TypeScript, 70 backend tests, and 35 Chrome browser tests. The browser run covers the two-account flow, access and recovery cases, a live SoundCloud player, pasted links with a SoundCloud fixture, and a Commons round trip through a local provider fixture. The deployed Commons sign-in and two-account flow still need to be checked. [Test commands](../README.md#test-it) · [Current designs](../README.md#design)
+
+## Changes to the plan and scope
+
+- **Music stays central.** Beta uses whole tracks, with 14 checked library choices and support for pasted SoundCloud track links. Excerpting remains deferred until the embedded player can reliably start and stop at selected times in the browsers the team supports. The main journey uses listening notes and qualities to explain what people hear in each song. [Whole-track decision](../design/decisions.md#d4-whole-tracks-now-excerpting-later) · [SoundCloud links](../design/decisions.md#d23-any-soundcloud-song-can-be-added-by-pasting-its-link)
+- **Friends and suggestions took priority.** Alpha let friends find shared words and send songs. Beta makes it possible to do that from the Friends page, see what has arrived, and act on it. The owner's own review and private songs stay under the owner's control. [Suggestions decision](../design/decisions.md#d18-a-song-for-any-word-and-suggestions-in-both-directions)
+- **Two facilitated studies follow beta.** The F6 plan uses two outside-class participants, one per session. Both facilitators use the same tasks and play the other account. This focuses the comparison on whether people can interpret another person's word, make their own meaning clear, and tell what is visible. [Facilitator guide](../design/user-testing.md) · [F6 requirements](https://61040.github.io/fa26/assignments/f6/)
+- **Repeated recommendations are an open design decision.** The current rule permits one suggestion per track and target, so a second friend can be blocked from sending the same track. The November 30 mentor notes flagged this constraint. Before changing it, decide how to represent agreement from multiple friends and verify that accepting suggestions still adds the song only once. [Mentor notes](../mentor-meetings/nov30.md#plans-and-decisions) · [Pitching specification](../design/concepts/Pitching.md)
+
+## F5 release and submission
+
+Due Wednesday, December 2 at 11:59 p.m. ET. [F5 requirements](https://61040.github.io/fa26/assignments/f5/)
+
+1. Confirm the running SHA in the existing Sound It Out app on 6.1040 Apps. A teammate walks the live journey using two test accounts. Check password access, Commons returning to the starting route, playback from the library and from a pasted link, adding and annotating a song, friend requests, friends-only visibility, and suggestion review and archiving. Verify from the other account that the private song and review details stay private. Save the date, deployed SHA, and results. [Existing app](https://sound-it-out.mit-sdg.dev/) · [Verification records](../design/verification/README.md)
+2. The track type and composition specifications cover both the library and pasted links. The Sound Wall and Suggestions specifications describe the current controls and privacy rules. [Track type](../design/types.md) · [Sound Wall design](../design/compositions/SoundWall.md) · [Suggestions design](../design/compositions/Suggestions.md)
+3. The narrated beta recording is linked in the README. Use that same link in Commons. [Beta recording](https://www.youtube.com/watch?v=5AMVb9zD1ac)
+4. Deploy the final submission commit once the plan and recording link are on `main`. Verify the SHA on the dashboard and run a quick live check again. The submitter sends the full GitHub tree URL for that commit, the public app URL, and the recording link in Commons. [Deployment instructions](../README.md#deploy)
+
+## F6 and F7 remaining work
+
+| When | Work and evidence |
+| --- | --- |
+| December 3–6 | Two facilitators each run and record one session with consent on the same deployed beta. Capture concrete actions, expectations, outcomes, and help given. Check for playback or invitation blockers before the sessions and compare observations after each one. |
+| F6, December 7 | Write two 200–300 word reports and one findings summary with 3–5 prioritized opportunities. Link the task list, reports, and summary from the README. In Commons, submit the exact repo commit and both staff-accessible recordings. |
+| F7, December 9 | Choose one improvement supported by the study findings and start it as soon as the evidence is clear. Verify the changed journey, update the relevant design and tests, and record how the change addresses what participants did. Recheck the demo flow, playback, and keyboard access on the final build. Prepare the final demo and report with the study finding, the change, and evidence from the retest. |
+
+If a playback issue blocks the core task, fix or replace the affected track before comparing study results. Treat interface confusion observed in the sessions as evidence for the F7 improvement. Revisit larger deferred features after the final journey is stable. [F4 deferred work](f4-development-plan.md#3-deferred-and-the-condition-for-picking-each-up)

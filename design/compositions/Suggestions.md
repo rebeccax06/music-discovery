@@ -10,7 +10,7 @@ suggestion never changes a word's examples by itself.
 ## Sending
 
 [Sending a suggestion](reaction:Suggestions.Sending.Send) requires a session, a word
-the sender may open, a track from the checked catalog, and a note of at most 280
+the sender may open, a SoundCloud [track identity](../types.md), and a note of at most 280
 characters, which may be empty. Pitching accepts any target, so this reaction
 decides who may suggest and passes the word's owner as the recipient. A word is open
 to the sender when it is public, or when
@@ -47,7 +47,8 @@ nothing was kept.
 ## Sending to a friend
 
 A person can [send a friend a song for no particular word](reaction:Suggestions.ToFriends.SendToFriend),
-naming the friend by username. The friend need not have shared any words. The pitch's
+naming the friend by username and sending the same track and note fields. The friend
+need not have shared any words. The pitch's
 target is the friend: Pitching treats targets as opaque, and this application reads a
 pitch whose target is its recipient as "for you, no word". Only
 [a friend](view:Suggestions.ToFriends.friendNamed) may send one. A username that belongs
@@ -93,8 +94,8 @@ cleared by the steps below.
 The word's owner [reviews a suggestion](reaction:Suggestions.Reviewing.Review) as a
 match, a partial match, or a miss, with a response of at most 280 characters, and can
 review it again later. Pitching enforces that only the recipient may review. The
-owner reads suggestions and their reviews through the personal wall; no other
-reaction returns a fit or a response.
+owner reads the fit and response on their personal wall. Their received list on the
+Friends page includes the fit. Contributors see whether a suggestion has been reviewed.
 
 The owner can [add a reviewed match to their examples](reaction:Suggestions.Reviewing.Promote).
 The reaction requires the pitch to have the session's user as its recipient and a
@@ -113,6 +114,11 @@ response, so the contributor sees it was reviewed. Anything else receives
 `UNKNOWN_PITCH`. If the track is already an example of that word, Annotating refuses
 with `ANNOTATION_EXISTS` and the pitch stays unreviewed. To pass on it, the recipient
 reviews it as a miss.
+
+On Friends, the recipient can approve a suggestion and add it privately in one
+interaction, or deny it. The word page offers a separate review, with a partial
+match and a private note. Answered suggestions move to a collapsible archive.
+A match that still needs to be added stays in the recipient's active list.
 
 ```endpoints
 Suggestions.Reviewing.Review at /suggestions/review

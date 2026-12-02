@@ -6,6 +6,14 @@ one. The app writes a draft description from those picks. You share the word wit
 friends or with anyone. Friends listen and suggest songs, and you review each
 suggestion privately and decide whether it joins your examples.
 
+## F5 beta checkpoint
+
+- [Deployed Sound It Out app](https://sound-it-out.mit-sdg.dev/)
+- [Narrated beta recording](https://www.youtube.com/watch?v=5AMVb9zD1ac)
+- [Updated development plan](final-proj-deliverables/f5-development-plan.md)
+- [Current designs and API documentation](#design)
+- [Tests and instructions](#test-it)
+
 ## F4 alpha deliverables
 
 | Deliverable | Where | Status |
@@ -132,9 +140,9 @@ Saved results and their limits: [design/verification](design/verification/README
 ## Design
 
 - [Product and implementation brief](final-proj-deliverables/mvp-product-and-implementation-brief.md): the plan this build follows.
-- [Updated development plan](final-proj-deliverables/f4-development-plan.md): what is complete, what remains, and why the scope changed.
+- [Current development plan](final-proj-deliverables/f5-development-plan.md) and [F4 plan](final-proj-deliverables/f4-development-plan.md).
 - [Decision log](design/decisions.md): what changed while building, why, and how each change was checked.
-- [How the concepts meet](design/alpha-integration.md)
+- [Alpha integration notes](design/alpha-integration.md)
 - [Application types](design/types.md)
 - Concepts: [UserAuthenticating](design/concepts/UserAuthenticating.md), [Associating](design/concepts/Associating.md), [Annotating](design/concepts/Annotating.md), [Pitching](design/concepts/Pitching.md), [Friending](design/concepts/Friending.md)
 - Compositions: [Accounts](design/compositions/Accounts.md), [Commons sign-in](design/compositions/Commons.md), [Sound Wall](design/compositions/SoundWall.md), [Suggestions](design/compositions/Suggestions.md), [Friends](design/compositions/Friends.md)

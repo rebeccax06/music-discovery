@@ -35,10 +35,10 @@ Defined in [Annotating](../design/concepts/Annotating.md), line 1.
 
 #### Instances
 
-- `Annotating` — instance of `Annotating` — [Application types](../design/types.md), line 24.
-  - `Author` is `UserAuthenticating.User` — [Application types](../design/types.md), line 25.
-  - `Context` is `Associating.Association` — [Application types](../design/types.md), line 27.
-  - `Item` is `Track` — [Application types](../design/types.md), line 26.
+- `Annotating` — instance of `Annotating` — [Application types](../design/types.md), line 28.
+  - `Author` is `UserAuthenticating.User` — [Application types](../design/types.md), line 29.
+  - `Context` is `Associating.Association` — [Application types](../design/types.md), line 31.
+  - `Item` is `Track` — [Application types](../design/types.md), line 30.
 
 ### Associating
 
@@ -68,8 +68,8 @@ Defined in [Associating](../design/concepts/Associating.md), line 1.
 
 #### Instances
 
-- `Associating` — instance of `Associating` — [Application types](../design/types.md), line 21.
-  - `User` is `UserAuthenticating.User` — [Application types](../design/types.md), line 22.
+- `Associating` — instance of `Associating` — [Application types](../design/types.md), line 25.
+  - `User` is `UserAuthenticating.User` — [Application types](../design/types.md), line 26.
 
 ### Friending
 
@@ -100,8 +100,8 @@ Defined in [Friending](../design/concepts/Friending.md), line 1.
 
 #### Instances
 
-- `Friending` — instance of `Friending` — [Application types](../design/types.md), line 34.
-  - `Person` is `UserAuthenticating.User` — [Application types](../design/types.md), line 35.
+- `Friending` — instance of `Friending` — [Application types](../design/types.md), line 38.
+  - `Person` is `UserAuthenticating.User` — [Application types](../design/types.md), line 39.
 
 ### Pitching
 
@@ -131,10 +131,10 @@ Defined in [Pitching](../design/concepts/Pitching.md), line 1.
 
 #### Instances
 
-- `Pitching` — instance of `Pitching` — [Application types](../design/types.md), line 29.
-  - `Item` is `Track` — [Application types](../design/types.md), line 32.
-  - `Person` is `UserAuthenticating.User` — [Application types](../design/types.md), line 30.
-  - `Target` is `Associating.Association` — [Application types](../design/types.md), line 31.
+- `Pitching` — instance of `Pitching` — [Application types](../design/types.md), line 33.
+  - `Item` is `Track` — [Application types](../design/types.md), line 36.
+  - `Person` is `UserAuthenticating.User` — [Application types](../design/types.md), line 34.
+  - `Target` is `SuggestionTarget` — [Application types](../design/types.md), line 35.
 
 ### UserAuthenticating
 
@@ -170,13 +170,14 @@ Defined in [UserAuthenticating](../design/concepts/UserAuthenticating.md), line 
 
 #### Instances
 
-- `UserAuthenticating` — instance of `UserAuthenticating` — [Application types](../design/types.md), line 19.
+- `UserAuthenticating` — instance of `UserAuthenticating` — [Application types](../design/types.md), line 23.
 
 ## Application types
 
 Concrete types:
 
-- `Track` — [Application types](../design/types.md), line 14.
+- `SuggestionTarget` — [Application types](../design/types.md), line 18.
+- `Track` — [Application types](../design/types.md), line 16.
 
 ## Views
 
@@ -197,7 +198,7 @@ Authored path: `Suggestions.Sending.friendsWord`.
 ### (pitch) was sent to (user) for no word, and (association) is theirs
 
 Authored path: `Suggestions.Reviewing.fileable`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 109.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 110.
 
 ```view
 (pitch) was sent to (user) for no word, and (association) is theirs — inputs (pitch, user, association); outputs (); bindings ()
@@ -209,7 +210,7 @@ Authored path: `Suggestions.Reviewing.fileable`.
 ### (username) names a friend of (viewer)
 
 Authored path: `Suggestions.ToFriends.friendNamed`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 53.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 54.
 
 ```view
 (username) names a friend of (viewer) — inputs (username, viewer); outputs (); bindings (friend)
@@ -347,7 +348,7 @@ Former "the suggestions (user) sent for no particular word" — inputs (user); b
 ### the suggestions made to (user)
 
 Authored path: `Suggestions.ToFriends.SuggestionsReceived`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 60.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 61.
 
 ```former
 Former "the suggestions made to (user)" — inputs (user); bindings (association, label, description, visibility, pitch, contributor, from, item, note, fit, response, loose, looseContributor, looseFrom, looseItem, looseNote, looseFit, looseResponse); promises exactly one record — forms:
@@ -1421,8 +1422,8 @@ then
 ### Suggestions.Reviewing.File
 
 Authored path: `Suggestions.Reviewing.File`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 108.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 120.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 109.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 126.
 
 ```reaction
 when RequestBoundary.request (association, note, path: "/suggestions/file", pitch, qualities, requestId, session)
@@ -1433,8 +1434,8 @@ then
 ### Suggestions.Reviewing.File:not-fileable#2
 
 Authored path: `Suggestions.Reviewing.File`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 108.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 120.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 109.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 126.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by Suggestions.Reviewing.File
@@ -1448,8 +1449,8 @@ then
 ### Suggestions.Reviewing.File:own-song-own-word#2
 
 Authored path: `Suggestions.Reviewing.File`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 108.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 120.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 109.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 126.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by Suggestions.Reviewing.File
@@ -1464,8 +1465,8 @@ then
 ### Suggestions.Reviewing.File:own-song-own-word#3
 
 Authored path: `Suggestions.Reviewing.File`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 108.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 120.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 109.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 126.
 
 ```reaction
 when Annotating.annotate (author: user, context: association, item, note, qualities, role: "EXAMPLE", annotation), asked by Suggestions.Reviewing.File:own-song-own-word#2
@@ -1478,8 +1479,8 @@ then
 ### Suggestions.Reviewing.File:own-song-own-word#4
 
 Authored path: `Suggestions.Reviewing.File`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 108.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 120.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 109.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 126.
 
 ```reaction
 when Pitching.review (fit: "MATCH", pitch, recipient: user, response: ""), asked by Suggestions.Reviewing.File:own-song-own-word#3
@@ -1493,8 +1494,8 @@ then
 ### Suggestions.Reviewing.Promote
 
 Authored path: `Suggestions.Reviewing.Promote`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 99.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 119.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 100.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 125.
 
 ```reaction
 when RequestBoundary.request (note, path: "/suggestions/promote", pitch, qualities, requestId, session)
@@ -1505,8 +1506,8 @@ then
 ### Suggestions.Reviewing.Promote:not-own-match#2
 
 Authored path: `Suggestions.Reviewing.Promote`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 99.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 119.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 100.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 125.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by Suggestions.Reviewing.Promote
@@ -1520,8 +1521,8 @@ then
 ### Suggestions.Reviewing.Promote:own-match#2
 
 Authored path: `Suggestions.Reviewing.Promote`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 99.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 119.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 100.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 125.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by Suggestions.Reviewing.Promote
@@ -1535,8 +1536,8 @@ then
 ### Suggestions.Reviewing.Promote:own-match#3
 
 Authored path: `Suggestions.Reviewing.Promote`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 99.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 119.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 100.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 125.
 
 ```reaction
 when Annotating.annotate (author: user, context: target, item, note, qualities, role: "EXAMPLE", annotation), asked by Suggestions.Reviewing.Promote:own-match#2
@@ -1549,8 +1550,8 @@ then
 ### Suggestions.Reviewing.Review
 
 Authored path: `Suggestions.Reviewing.Review`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 93.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 118.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 94.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 124.
 
 ```reaction
 when RequestBoundary.request (fit, path: "/suggestions/review", pitch, requestId, response, session)
@@ -1561,8 +1562,8 @@ then
 ### Suggestions.Reviewing.Review#2
 
 Authored path: `Suggestions.Reviewing.Review`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 93.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 118.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 94.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 124.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by Suggestions.Reviewing.Review
@@ -1575,8 +1576,8 @@ then
 ### Suggestions.Reviewing.Review#3
 
 Authored path: `Suggestions.Reviewing.Review`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 93.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 118.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 94.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 124.
 
 ```reaction
 when Pitching.review (fit, pitch, recipient: user, response), asked by Suggestions.Reviewing.Review#2
@@ -1589,7 +1590,7 @@ then
 ### Suggestions.Sending.ClearSuggestionsOfMissingWord
 
 Authored path: `Suggestions.Sending.ClearSuggestionsOfMissingWord`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 80.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 81.
 
 ```reaction
 when Pitching.pitch (target)
@@ -1756,8 +1757,8 @@ then
 ### Suggestions.ToFriends.ListReceived
 
 Authored path: `Suggestions.ToFriends.ListReceived`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 59.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 68.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 60.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 69.
 
 ```reaction
 when RequestBoundary.request (path: "/suggestions/received", requestId, session)
@@ -1768,8 +1769,8 @@ then
 ### Suggestions.ToFriends.ListReceived#2
 
 Authored path: `Suggestions.ToFriends.ListReceived`.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 59.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 68.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 60.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 69.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by Suggestions.ToFriends.ListReceived
@@ -1783,7 +1784,7 @@ then
 
 Authored path: `Suggestions.ToFriends.SendToFriend`.
 - Covered by [Suggestions](../design/compositions/Suggestions.md), line 49.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 67.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 68.
 
 ```reaction
 when RequestBoundary.request (item, note, path: "/suggestions/send-to-friend", requestId, session, username)
@@ -1795,7 +1796,7 @@ then
 
 Authored path: `Suggestions.ToFriends.SendToFriend`.
 - Covered by [Suggestions](../design/compositions/Suggestions.md), line 49.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 67.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 68.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by Suggestions.ToFriends.SendToFriend
@@ -1811,7 +1812,7 @@ then
 
 Authored path: `Suggestions.ToFriends.SendToFriend`.
 - Covered by [Suggestions](../design/compositions/Suggestions.md), line 49.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 67.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 68.
 
 ```reaction
 when Pitching.pitch (contributor: user, item, note, recipient: friend, target: friend, pitch), asked by Suggestions.ToFriends.SendToFriend:friend#2
@@ -1825,7 +1826,7 @@ then
 
 Authored path: `Suggestions.ToFriends.SendToFriend`.
 - Covered by [Suggestions](../design/compositions/Suggestions.md), line 49.
-- Covered by [Suggestions](../design/compositions/Suggestions.md), line 67.
+- Covered by [Suggestions](../design/compositions/Suggestions.md), line 68.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by Suggestions.ToFriends.SendToFriend
