@@ -114,7 +114,8 @@ describe("Suggestions over HTTP", () => {
 
     expect((await send({ association, item: chillDay }, "")).status).toBe(401);
     expect((await send({ association, item: chillDay }, owner.cookie)).status).toBe(403);
-    expect((await send({ association, item: "soundcloud:1" }, friend.cookie)).status).toBe(400);
+    expect((await send({ association, item: "soundcloud:0" }, friend.cookie)).status).toBe(400);
+    expect((await send({ association, item: "https://soundcloud.com/forss/flickermood" }, friend.cookie)).status).toBe(400);
     expect((await send({ association, item: chillDay, note: "n".repeat(281) }, friend.cookie)).status).toBe(400);
 
     const toPrivate = await send({ association: hidden, item: chillDay }, friend.cookie);

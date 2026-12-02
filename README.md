@@ -34,8 +34,8 @@ suggestion privately and decide whether it joins your examples.
 4. **How the work was checked.** [How the work progressed](design/decisions.md#how-the-work-progressed-and-how-each-step-was-checked),
    including how agent-written code was reviewed, and the [verification index](design/verification/README.md).
 
-**Scope of this build:** songs are whole tracks from a checked library of 14, not
-excerpts. Descriptions are built from the qualities people pick, not from listening to
+**Scope of this build:** songs are whole SoundCloud tracks, from a checked library of 14
+or from a pasted link, not excerpts. Descriptions are built from the qualities people pick, not from listening to
 the audio. See [what is deferred](final-proj-deliverables/f4-development-plan.md#3-deferred-and-the-condition-for-picking-each-up).
 
 ## F6 user testing
@@ -46,13 +46,15 @@ the audio. See [what is deferred](final-proj-deliverables/f4-development-plan.md
 
 - Accounts: sign in with a Sound It Out password or with Commons, stay signed in, and sign out.
 - Words: pick a suggested word or type your own. No description is required.
-- Songs: choose from a checked library of 14 SoundCloud tracks, play them in
-  SoundCloud's player, pick up to five qualities you hear, and add an optional note.
+- Songs: choose from a checked library of 14 SoundCloud tracks, or paste a link to any
+  SoundCloud song. Play them in SoundCloud's player, pick up to five qualities you hear
+  (library songs start with four likely ones, which you can change), and add an
+  optional note.
 - A draft description written from your picks, never from the audio. Write your own
   to replace it.
 - Sharing: choose who can open a word (only you, your friends, or anyone with the
-  link) and which songs are shown. The Share panel shows what others will actually
-  see.
+  link) and which songs are shown. The Share panel can show what others will actually
+  see, and keeps its explanations in tips.
 - Friends: send, accept, decline, or cancel requests, see the words friends have
   opened to you, and remove a friend. The Friends page shows your username and copies
   a link to your wall. Requests, acceptances, and reviews made on other devices appear
@@ -61,7 +63,9 @@ the audio. See [what is deferred](final-proj-deliverables/f4-development-plan.md
   friend's card on the Friends page, or send a friend a song for any word, even if they
   have shared none. Follow whether it was reviewed or added, and withdraw it until
   then. The Friends page lists what friends sent you apart from what you sent, and you
-  approve or deny each one there. Approving adds the song to your word, privately. A
+  approve or deny each one there. Approving adds the song to your word, privately.
+  Answered suggestions, in both directions, move to a small gray archive at the very
+  bottom of the page. A
   new suggestion is announced once, and its word's album shows a yellow bubble with the
   number waiting. Owners review privately
   and add a match to their examples as a separate step.

@@ -2,7 +2,7 @@ import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { each, form, former, is, no, reaction, when, where, whether } from "@mit-sdg/sync-engine/language";
 import { MAX_DESCRIPTION, MAX_WORD } from "../../shared/limits.ts";
 import { concepts } from "../concepts.ts";
-import { boundedText, catalogTrack, identity, note, pickedQualities, session, username, validator } from "./validators.ts";
+import { boundedText, soundcloudTrack, identity, note, pickedQualities, session, username, validator } from "./validators.ts";
 
 const { Annotating, Associating, Friending, Pitching, UserAuthenticating } = concepts;
 
@@ -62,11 +62,11 @@ const addExampleInput = validator(
   ["session", "association", "item", "role", "note", "qualities"],
   (value) => session(value)
     && identity(value.association)
-    && catalogTrack(value.item)
+    && soundcloudTrack(value.item)
     && exampleRole(value.role)
     && note(value.note)
     && pickedQualities(value.qualities),
-  "Expected a word, a track from the library, a role, a note, and up to five offered qualities.",
+  "Expected a word, a SoundCloud track, a role, a note, and up to five offered qualities.",
 );
 
 const updateExampleInput = validator(

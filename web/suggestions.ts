@@ -98,8 +98,8 @@ export function useSuggestions(sessionEnded: () => void) {
   const sendToFriend = (username: string, item: string, note: string) =>
     change("sendToFriend", () => api.suggestions["send-to-friend"]({ username, item, note }), () => loadSent());
   /** Puts a song sent for no word into one of this person's words, as a private example. */
-  const file = (pitch: string, association: string) =>
-    change("file", () => api.suggestions.file({ pitch, association, note: "", qualities: [] }), () => loadReceived());
+  const file = (pitch: string, association: string, qualities: string[] = []) =>
+    change("file", () => api.suggestions.file({ pitch, association, note: "", qualities }), () => loadReceived());
   /** Passes on a song sent for no word: an ordinary review, as a miss, with nothing written. */
   const pass = (pitch: string) =>
     change("review", () => api.suggestions.review({ pitch, fit: "MISS", response: "" }), () => loadReceived());

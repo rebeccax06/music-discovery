@@ -1123,6 +1123,19 @@ button.chip:hover:enabled {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
 }
+/* Adding any SoundCloud song by its link, above the library */
+.paste-link {
+  display: grid;
+  gap: var(--space-1);
+  width: min(28rem, 100%);
+}
+.paste-link input {
+  min-width: 0;
+  font-size: var(--text-control);
+}
+.starting-picks {
+  margin-bottom: calc(-1 * var(--space-2));
+}
 .picker-head {
   display: flex;
   align-items: center;
@@ -1362,11 +1375,15 @@ body:has(.suggest-dialog[open]) {
 .audiences legend {
   padding-block-end: var(--space-2);
 }
+/* Each choice is one line; what it means waits in a tip on hover or keyboard focus. */
+.audiences > .tip {
+  display: grid;
+}
 .audience-choice {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   font-weight: 400;
@@ -1376,13 +1393,8 @@ body:has(.suggest-dialog[open]) {
   flex: none;
   width: 1.15rem;
   height: 1.15rem;
-  margin-top: 0.15rem;
   padding: 0;
   accent-color: var(--accent);
-}
-.audience-choice > span {
-  display: grid;
-  gap: var(--space-1);
 }
 .audience-choice.is-current {
   background: var(--accent-soft);
@@ -1390,9 +1402,6 @@ body:has(.suggest-dialog[open]) {
 }
 .audience-label {
   font-weight: 620;
-}
-.preview-others {
-  margin-top: var(--space-1);
 }
 
 /* Friends */
@@ -1674,11 +1683,12 @@ main {
 @media (min-width: 56rem) {
   .friends-page {
     grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto auto 1fr auto;
     grid-template-areas:
       "head head"
       "invite circle"
-      "sent circle";
+      "sent circle"
+      "archive archive";
     align-items: start;
     column-gap: var(--space-6);
     width: 100%;
@@ -1687,6 +1697,7 @@ main {
   .friends-invite { grid-area: invite; }
   .friends-circle { grid-area: circle; }
   .friends-sent { grid-area: sent; }
+  .friends-archive { grid-area: archive; }
 }
 .friends-circle {
   display: grid;
@@ -1907,6 +1918,116 @@ main {
 }
 .inbox.is-by-you {
   background: var(--sky);
+}
+
+/*
+ * The archive: last on the page, below a gray line. Everything in it is small and gray, so it reads
+ * as history and never competes with what still needs an answer.
+ */
+.friends-archive {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-top: var(--space-2);
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-meta);
+}
+.archive-heading,
+.visitor-view-heading {
+  font-size: inherit;
+  font-weight: 400;
+}
+/* A small gray disclosure: the Friends page archive, and the Share panel's preview. */
+.quiet-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2rem;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  font-size: var(--text-meta);
+  font-weight: 600;
+}
+.quiet-toggle:hover,
+.quiet-toggle[aria-expanded="true"] {
+  color: var(--ink);
+}
+.toggle-chevron {
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: 0 0.125rem 0.2rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+.quiet-toggle[aria-expanded="true"] .toggle-chevron {
+  margin-bottom: -0.2rem;
+  transform: rotate(-135deg);
+}
+.archive-panel {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+}
+.archive-group {
+  display: grid;
+  gap: var(--space-1);
+}
+.archive-group-heading {
+  font-size: inherit;
+  font-weight: 600;
+}
+.archive-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.archive-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  min-height: 2rem;
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--border);
+}
+.archive-row:first-child {
+  border-top: 0;
+}
+.archive-song {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.archive-link,
+.archive-status {
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  font-size: inherit;
+}
+.archive-link {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.archive-row .tip {
+  margin-left: auto;
+}
+.archive-status {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+}
+.archive-link:hover,
+.archive-status:hover,
+.archive-status[aria-expanded="true"] {
+  color: var(--ink);
 }
 .inbox-heading {
   font-size: var(--text-body);

@@ -1,5 +1,6 @@
-import { computed, defineComponent, nextTick, ref, type PropType } from "vue/dist/vue.esm-bundler.js";
-import { catalog } from "../../shared/catalog.ts";
+import { computed, defineComponent, nextTick, ref, watch, type PropType } from "vue/dist/vue.esm-bundler.js";
+import { catalog, startingQualities } from "../../shared/catalog.ts";
+import { trackFromLink, trackInfo, type TrackInfo } from "../tracks.ts";
 import { MAX_NOTE } from "../../shared/limits.ts";
 import type { Failure } from "../types.ts";
 import { warnBeforeLeaving } from "../unsaved.ts";
@@ -33,14 +34,25 @@ export default defineComponent({
     const id = `picker-${instances += 1}`;
     const query = ref("");
     const chosen = ref<string | null>(props.only);
-    const picked = ref<string[]>([]);
+    // A chosen song starts with what a listener is likely to hear in it; the person changes any of it.
+    const starting = (track: string | null) => (track && props.withQualities ? startingQualities(track) : []);
+    const picked = ref<string[]>(starting(props.only));
+    const untouched = computed(() => {
+      const preset = starting(chosen.value);
+      return preset.length > 0 && picked.value.length === preset.length && preset.every(label => picked.value.includes(label));
+    });
     const note = ref("");
     const pending = ref(false);
     const error = ref("");
     const root = ref<HTMLElement | null>(null);
     const showFilter = computed(() => !props.only && catalog.length >= FILTER_FROM);
-    const tracks = computed(() => {
-      if (props.only) return catalog.filter(entry => entry.track === props.only);
+    // Songs added from a pasted link in this picker, newest first. They are listed above the library.
+    const linked = ref<TrackInfo[]>([]);
+    const tracks = computed<ReadonlyArray<{ track: string; title: string; artist: string }>>(() => {
+      if (props.only) {
+        const info = trackInfo(props.only);
+        return [{ track: props.only, title: info?.title ?? "", artist: info?.artist ?? "" }];
+      }
       const wanted = query.value.trim().toLowerCase();
       return wanted
         ? catalog.filter(entry => `${entry.title} ${entry.artist}`.toLowerCase().includes(wanted))
@@ -50,13 +62,44 @@ export default defineComponent({
     const groups = computed(() => {
       const byArtist = new Map<string, typeof tracks.value>();
       for (const entry of tracks.value) byArtist.set(entry.artist, [...(byArtist.get(entry.artist) ?? []), entry]);
-      return [...byArtist.entries()].map(([artist, entries]) => ({ artist, entries }));
+      const shelf = [...byArtist.entries()].map(([artist, entries]) => ({ artist, entries, links: false }));
+      return linked.value.length && !props.only ? [{ artist: "From your links", entries: linked.value, links: true }, ...shelf] : shelf;
     });
-    const dirty = computed(() => !!note.value.trim() || picked.value.length > 0);
+
+    // Pasting a SoundCloud link adds that song to the list and chooses it, so it continues as any song does.
+    const link = ref("");
+    const linkError = ref("");
+    const linking = ref(false);
+    watch(link, () => { linkError.value = ""; });
+    async function addLink() {
+      if (linking.value || pending.value) return;
+      if (!link.value.trim()) {
+        linkError.value = "Paste a link to a song on SoundCloud.";
+        return;
+      }
+      linking.value = true;
+      const result = await trackFromLink(link.value);
+      linking.value = false;
+      if (typeof result === "string") {
+        linkError.value = result;
+        return;
+      }
+      link.value = "";
+      if (!catalog.some(entry => entry.track === result.track)) {
+        linked.value = [result, ...linked.value.filter(entry => entry.track !== result.track)];
+      } else {
+        query.value = "";
+      }
+      if (!props.taken[result.track]) await choose(result.track);
+      else linkError.value = `${result.title}: ${props.taken[result.track]}.`;
+    }
+    // The starting picks alone are not the person's work, so leaving with only those asks nothing.
+    const dirty = computed(() => !!note.value.trim() || (picked.value.length > 0 && !untouched.value));
     warnBeforeLeaving(dirty);
 
     async function choose(track: string) {
       chosen.value = track;
+      picked.value = starting(track);
       error.value = "";
       await nextTick();
       root.value?.querySelector<HTMLElement>(".song-form .chip, .song-form textarea")?.focus();
@@ -85,7 +128,10 @@ export default defineComponent({
       else chosen.value = null;
     }
 
-    return { id, groups, query, chosen, picked, note, pending, error, root, showFilter, tracks, choose, unchoose, send, MAX_NOTE };
+    return {
+      id, groups, query, chosen, picked, untouched, note, pending, error, root, showFilter, tracks, choose, unchoose, send, MAX_NOTE,
+      link, linkError, linking, addLink,
+    };
   },
   template: `
     <section ref="root" class="picker" :aria-labelledby="id">
@@ -94,7 +140,15 @@ export default defineComponent({
         <button class="action" type="button" :disabled="pending" @click="$emit('close')">Done</button>
       </div>
       <slot name="intro"></slot>
-      <p v-if="!only" class="meta">(Our current database supports a small library of tracks we have checked)</p>
+      <form v-if="!only" class="paste-link" novalidate @submit.prevent="addLink" :aria-busy="linking">
+        <label :for="id + '-link'" class="visually-hidden">SoundCloud link</label>
+        <div class="link-row">
+          <input :id="id + '-link'" v-model="link" type="url" inputmode="url" placeholder="Paste a SoundCloud link" autocomplete="off"
+            spellcheck="false" :readonly="linking" :aria-invalid="linkError ? 'true' : undefined" :aria-describedby="linkError ? id + '-link-error' : undefined">
+          <button class="action" :disabled="linking || pending">{{ linking ? 'Finding…' : 'Add link' }}</button>
+        </div>
+        <p v-if="linkError" :id="id + '-link-error'" class="error" role="alert">{{ linkError }}</p>
+      </form>
       <input v-if="showFilter" v-model="query" class="search" type="search" placeholder="Find a track or artist"
         aria-label="Find a track or artist" autocomplete="off">
       <p v-if="!tracks.length" class="meta" role="status">No tracks match “{{ query.trim() }}”.</p>
@@ -102,13 +156,17 @@ export default defineComponent({
         <p v-if="!only" class="section-label artist-name" aria-hidden="true">{{ group.artist }}</p>
         <ul class="songs">
             <li v-for="entry in group.entries" :key="entry.track" class="song" :class="{ 'is-chosen': chosen === entry.track }">
-              <TrackPlayer :track="entry.track" :show-artist="!!only">
+              <TrackPlayer :track="entry.track" :show-artist="!!only || group.links">
                 <span v-if="taken[entry.track]" class="audience">{{ taken[entry.track] }}</span>
                 <button v-else-if="chosen !== entry.track" class="text-button choose" type="button" :disabled="pending" @click="choose(entry.track)">
                   Choose<span class="visually-hidden"> {{ entry.title }}</span>
                 </button>
               </TrackPlayer>
               <form v-if="chosen === entry.track" class="song-form" @submit.prevent="send" :aria-busy="pending">
+                <p v-if="withQualities && untouched" class="field-hint starting-picks">
+                  Picked to start, change any ·
+                  <button class="text-button" type="button" :disabled="pending" @click="picked = []">Clear</button>
+                </p>
                 <QualityPicker v-if="withQualities" v-model="picked" :disabled="pending" />
                 <div class="field">
                   <label :for="id + '-note'">{{ noteLabel }} <span class="optional">optional</span></label>

@@ -1,5 +1,6 @@
 import { computed, defineComponent, nextTick, onBeforeUnmount, ref } from "vue/dist/vue.esm-bundler.js";
-import { findTrack, playerUrl } from "../../shared/catalog.ts";
+import { playerUrl } from "../../shared/catalog.ts";
+import { trackInfo } from "../tracks.ts";
 
 /** The part of SoundCloud's Widget API this component uses. */
 type Widget = { bind(event: string, listener: () => void): void };
@@ -40,7 +41,8 @@ export default defineComponent({
     showArtist: { type: Boolean, default: true },
   },
   setup(props) {
-    const entry = computed(() => findTrack(props.track));
+    // undefined while a song added from a link is being looked up on SoundCloud.
+    const entry = computed(() => trackInfo(props.track));
     const state = ref<"idle" | "loading" | "ready" | "failed">("idle");
     const frame = ref<HTMLIFrameElement | null>(null);
     const address = computed(() => entry.value ? playerUrl(entry.value) : "");
@@ -88,12 +90,12 @@ export default defineComponent({
           <svg viewBox="0 0 24 24"><path d="M9 4v10.2A3.2 3.2 0 1 0 11 17V8h6V4z"/></svg>
         </span>
         <div class="track-names">
-          <p class="track-title">{{ entry ? entry.title : 'This track is no longer available' }}</p>
+          <p class="track-title">{{ entry ? entry.title : entry === undefined ? 'Looking up this song…' : 'This track is no longer available' }}</p>
           <p v-if="entry" class="track-artist">
             <template v-if="showArtist">{{ entry.artist }} · </template>
             <a :href="entry.page" target="_blank" rel="noopener">SoundCloud<span class="visually-hidden"> page for {{ entry.title }}, opens in a new tab</span></a>
           </p>
-          <p v-else class="track-artist">It was removed from the library. What you saved about it is still here.</p>
+          <p v-else-if="entry === null" class="track-artist">SoundCloud no longer has it. What you saved about it is still here.</p>
         </div>
         <slot></slot>
       </div>

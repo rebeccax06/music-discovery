@@ -1,9 +1,11 @@
 import { computed, defineComponent, nextTick, onMounted, ref, watch, type PropType } from "vue/dist/vue.esm-bundler.js";
+import { startingQualities } from "../../shared/catalog.ts";
 import type { Friends } from "../friends.ts";
 import { address, go, wordKey } from "../route.ts";
 import { progress, type Suggestions } from "../suggestions.ts";
 import { notify } from "../toast.ts";
 import type { Friend, ReceivedForWord, ReceivedSong, SentSuggestion } from "../types.ts";
+import { trackName } from "../tracks.ts";
 import type { Wall } from "../wall.ts";
 import SuggestDialog from "./SuggestDialog.ts";
 import Tip from "./Tip.ts";
@@ -163,27 +165,59 @@ export default defineComponent({
       return { word: null, label: `For ${suggestion.to}` };
     }
 
+    /** Whether a suggested song is already among the examples of one of your words. */
+    const inWord = (association: string, item: string) =>
+      !!props.wall.words.value.find(word => word.association === association)?.examples.some(example => example.item === item);
+
     /**
-     * Everything friends suggested to you, newest decisions last: suggestions for one of your words,
-     * which you review on that word, and songs for no particular word, which you place here.
+     * Everything friends suggested to you: suggestions for one of your words, and songs for no
+     * particular word, which you place here. The page lists only what still needs you: new ones, and
+     * a match not yet added. Everything you answered moves to the archive.
      */
     type Incoming = { kind: "word"; entry: ReceivedForWord } | { kind: "loose"; entry: ReceivedSong };
-    const incoming = computed<Incoming[]>(() => {
+    const allIncoming = computed<Incoming[]>(() => {
       const { forWords, withoutWord } = props.suggestions.received.value;
-      const all: Incoming[] = [
+      return [
         ...forWords.map(entry => ({ kind: "word" as const, entry })),
         ...withoutWord.map(entry => ({ kind: "loose" as const, entry })),
       ];
-      return all.sort((a, b) => Number(a.entry.fit !== "PENDING") - Number(b.entry.fit !== "PENDING"));
     });
+    const needsYou = (item: Incoming) =>
+      item.entry.fit === "PENDING" || (item.kind === "word" && item.entry.fit === "MATCH" && !inWord(item.entry.word, item.entry.item));
+    const incoming = computed(() => allIncoming.value.filter(needsYou)
+      .sort((a, b) => Number(a.entry.fit !== "PENDING") - Number(b.entry.fit !== "PENDING")));
+    const answeredIncoming = computed(() => allIncoming.value.filter(item => !needsYou(item)));
+    // What you sent works the same way: the page lists what friends have yet to answer.
+    const waitingSent = computed(() => sent.value.filter(suggestion => !suggestion.reviewed));
+    const answeredSent = computed(() => sent.value.filter(suggestion => suggestion.reviewed));
+    const archived = computed(() => answeredIncoming.value.length + answeredSent.value.length);
+    const archiveOpen = ref(false);
+    /** A song's title and artist on one line, for the archive's compact rows. */
+    const songName = (item: string) => trackName(item, " · ");
+
     const myWords = computed(() => props.wall.words.value.map(word => ({ association: word.association, label: word.label })));
     // The word chosen for each song sent for no word, by pitch; the first of your words until changed.
     const fileTo = ref<Record<string, string>>({});
     const targetFor = (pitch: string) => fileTo.value[pitch] ?? myWords.value[0]?.association ?? "";
 
-    /** Whether a suggested song is already among the examples of one of your words. */
-    const inWord = (association: string, item: string) =>
-      !!props.wall.words.value.find(word => word.association === association)?.examples.some(example => example.item === item);
+    /**
+     * Answering or withdrawing a suggestion takes its row off the page. If that took the focus with
+     * it, the focus moves to the row now in its place, or to the list's heading when none is left.
+     */
+    const toYouHeading = ref<HTMLElement | null>(null);
+    const byYouHeading = ref<HTMLElement | null>(null);
+    async function keepPlace(list: "to-you" | "by-you", index: number) {
+      await nextTick();
+      if (document.activeElement && document.activeElement !== document.body) return;
+      const rows = document.querySelectorAll<HTMLElement>(`.inbox.is-${list} .sent-list > .suggestion`);
+      const heading = list === "to-you" ? toYouHeading.value : byYouHeading.value;
+      (rows[Math.min(index, rows.length - 1)] ?? heading)?.focus({ preventScroll: true });
+    }
+    async function answering(pitch: string, work: () => Promise<unknown>) {
+      const index = incoming.value.findIndex(item => item.entry.pitch === pitch);
+      await work();
+      await keepPlace("to-you", index);
+    }
 
     /**
      * A one-word status for something sent to you, and its explanation on hover. Your answers are
@@ -210,33 +244,37 @@ export default defineComponent({
     const denied = "Denied · only you can see that";
 
     /**
-     * Approving a suggestion for one of your words marks it a match and adds it to that word, the
-     * two steps the word page offers separately. If adding fails, the match is kept and "Add" retries.
+     * Approving a suggestion for one of your words marks it a match and adds it to that word with the
+     * song's starting picks, the two steps the word page offers separately. The picks can be changed
+     * on the word page. If adding fails, the match is kept and "Add" retries.
      */
-    async function approveForWord(entry: ReceivedForWord) {
+    const approveForWord = (entry: ReceivedForWord) => answering(entry.pitch, async () => {
       await run(entry.pitch, async () => {
         if (entry.fit !== "MATCH") {
           const failure = await props.wall.review(entry.pitch, "MATCH", "");
           if (failure) return failure;
         }
-        return props.wall.promote(entry.pitch, [], "");
+        return props.wall.promote(entry.pitch, startingQualities(entry.item), "");
       }, added(entry.label));
       await props.suggestions.loadReceived();
-    }
-    async function denyForWord(entry: ReceivedForWord) {
+    });
+    const denyForWord = (entry: ReceivedForWord) => answering(entry.pitch, async () => {
       await run(entry.pitch, () => props.wall.review(entry.pitch, "MISS", ""), denied);
       await props.suggestions.loadReceived();
-    }
+    });
 
     /** Approving a song sent for any word adds it to the word you pick. */
     async function approveSong(song: ReceivedSong) {
       const association = targetFor(song.pitch);
       const label = myWords.value.find(word => word.association === association)?.label ?? "your word";
-      if (await run(song.pitch, () => props.suggestions.file(song.pitch, association), added(label))) {
-        await props.wall.load({ quiet: true });
-      }
+      let filed = false;
+      await answering(song.pitch, async () => {
+        filed = await run(song.pitch, () => props.suggestions.file(song.pitch, association, startingQualities(song.item)), added(label));
+      });
+      // The word gained a song; read the wall after the focus has found its place.
+      if (filed) await props.wall.load({ quiet: true });
     }
-    const denySong = (song: ReceivedSong) => run(song.pitch, () => props.suggestions.pass(song.pitch), denied);
+    const denySong = (song: ReceivedSong) => answering(song.pitch, () => run(song.pitch, () => props.suggestions.pass(song.pitch), denied));
     const openOwnWord = (label: string) => go({ word: wordKey(label) });
 
     async function closeSuggest() {
@@ -247,12 +285,15 @@ export default defineComponent({
     }
 
     const openWord = (owner: string, label: string) => go({ wall: owner, word: wordKey(label) });
-    const withdraw = (suggestion: SentSuggestion) =>
-      run(suggestion.pitch, () => props.suggestions.withdraw(suggestion.pitch), "Suggestion withdrawn");
+    async function withdraw(suggestion: SentSuggestion) {
+      const index = waitingSent.value.findIndex(entry => entry.pitch === suggestion.pitch);
+      await run(suggestion.pitch, () => props.suggestions.withdraw(suggestion.pitch), "Suggestion withdrawn");
+      await keepPlace("by-you", index);
+    }
 
     return {
       heading, username, pending, error, askError, removing, offered, circle, sent, suggestingTo, suggesting, loadingSent, loadingReceived,
-      incoming, myWords, fileTo, targetFor,
+      incoming, answeredIncoming, waitingSent, answeredSent, archived, archiveOpen, songName, toYouHeading, byYouHeading, myWords, fileTo, targetFor,
       ask, copyWallLink, closeSuggest, run, unfriend, songs, wallHref, wordFor, status, sentFor, incomingStatus,
       approveForWord, denyForWord, approveSong, denySong, inWord, openOwnWord, openWord, withdraw, go,
     };
@@ -374,12 +415,12 @@ export default defineComponent({
 
         <!-- What friends sent you, in a warm color. -->
         <section class="inbox is-to-you" aria-labelledby="to-you-heading">
-          <h3 id="to-you-heading" class="inbox-heading">Sent to you<span v-if="incoming.length" class="count">{{ incoming.length }}</span></h3>
+          <h3 id="to-you-heading" ref="toYouHeading" tabindex="-1" class="inbox-heading">Sent to you<span v-if="incoming.length" class="count">{{ incoming.length }}</span></h3>
           <p v-if="suggestions.receivedError.value" class="error" role="alert">{{ suggestions.receivedError.value }}</p>
           <p v-if="loadingReceived && !incoming.length" class="inbox-empty" role="status">Loading…</p>
-          <p v-else-if="!incoming.length" class="inbox-empty">Songs friends send you show up here.</p>
+          <p v-else-if="!incoming.length" class="inbox-empty">{{ answeredIncoming.length ? 'All answered.' : 'Songs friends send you show up here.' }}</p>
           <ul v-else class="sent-list">
-            <li v-for="item in incoming" :key="item.entry.pitch" class="suggestion">
+            <li v-for="item in incoming" :key="item.entry.pitch" class="suggestion" tabindex="-1">
               <TrackPlayer :track="item.entry.item">
                 <Tip :text="incomingStatus(item).tip" align="end" v-slot="tip">
                   <button class="sent-status" :class="'is-' + incomingStatus(item).state" type="button"
@@ -431,12 +472,12 @@ export default defineComponent({
 
         <!-- What you sent, in a cool color. -->
         <section class="inbox is-by-you" aria-labelledby="by-you-heading">
-          <h3 id="by-you-heading" class="inbox-heading">Sent by you<span v-if="sent.length" class="count">{{ sent.length }}</span></h3>
+          <h3 id="by-you-heading" ref="byYouHeading" tabindex="-1" class="inbox-heading">Sent by you<span v-if="waitingSent.length" class="count">{{ waitingSent.length }}</span></h3>
           <p v-if="suggestions.sentError.value" class="error" role="alert">{{ suggestions.sentError.value }}</p>
-          <p v-if="loadingSent && !sent.length" class="inbox-empty" role="status">Loading…</p>
-          <p v-else-if="!sent.length" class="inbox-empty">Songs you suggest to friends show up here.</p>
+          <p v-if="loadingSent && !waitingSent.length" class="inbox-empty" role="status">Loading…</p>
+          <p v-else-if="!waitingSent.length" class="inbox-empty">{{ answeredSent.length ? 'Nothing waiting on friends.' : 'Songs you suggest to friends show up here.' }}</p>
           <ul v-else class="sent-list">
-            <li v-for="suggestion in sent" :key="suggestion.pitch" class="suggestion">
+            <li v-for="suggestion in waitingSent" :key="suggestion.pitch" class="suggestion" tabindex="-1">
               <TrackPlayer :track="suggestion.item">
                 <Tip :text="status(suggestion).tip" align="end" v-slot="tip">
                   <button class="sent-status" :class="'is-' + status(suggestion).state" type="button"
@@ -448,13 +489,61 @@ export default defineComponent({
                   {{ sentFor(suggestion).label }}
                 </button>
                 <span v-else class="from">{{ sentFor(suggestion).label }}</span>
-                <button v-if="!suggestion.reviewed" class="text-button is-quiet" type="button" :disabled="!!pending" @click="withdraw(suggestion)">
+                <button class="text-button is-quiet" type="button" :disabled="!!pending" @click="withdraw(suggestion)">
                   Withdraw<span class="visually-hidden"> this suggestion</span>
                 </button>
               </div>
             </li>
           </ul>
         </section>
+      </section>
+
+      <!-- Answered suggestions, at the very bottom, small and gray until asked for. -->
+      <section class="friends-archive" aria-labelledby="archive-heading">
+        <h2 id="archive-heading" class="archive-heading">
+          <Tip text="Suggestions already answered, by you or by your friends." v-slot="tip">
+            <button class="quiet-toggle" type="button" :aria-expanded="archiveOpen ? 'true' : 'false'" aria-controls="archive-panel"
+              :aria-describedby="tip.describedby" @click="archiveOpen = !archiveOpen">
+              Archive<span v-if="archived" class="count"><span class="visually-hidden">, </span>{{ archived }}<span class="visually-hidden"> answered</span></span>
+              <span class="toggle-chevron" aria-hidden="true"></span>
+            </button>
+          </Tip>
+        </h2>
+        <div v-show="archiveOpen" id="archive-panel" class="archive-panel">
+          <p v-if="!archived">Nothing answered yet.</p>
+          <section v-if="answeredIncoming.length" class="archive-group is-to-you" aria-labelledby="archive-to-you-heading">
+            <h3 id="archive-to-you-heading" class="archive-group-heading"><span class="visually-hidden">Archive: </span>Sent to you</h3>
+            <ul class="archive-list">
+              <li v-for="item in answeredIncoming" :key="item.entry.pitch" class="archive-row">
+                <span class="archive-song">{{ songName(item.entry.item) }}</span>
+                <span>from {{ item.entry.from }}</span>
+                <button v-if="item.kind === 'word'" class="archive-link" type="button" @click="openOwnWord(item.entry.label)">
+                  <span class="visually-hidden">Open </span>{{ item.entry.label }}
+                </button>
+                <Tip :text="incomingStatus(item).tip" align="end" v-slot="tip">
+                  <button class="archive-status" type="button" :aria-describedby="tip.describedby" :aria-expanded="tip.shown"
+                    @click="tip.toggle">{{ incomingStatus(item).label }}</button>
+                </Tip>
+              </li>
+            </ul>
+          </section>
+          <section v-if="answeredSent.length" class="archive-group is-by-you" aria-labelledby="archive-by-you-heading">
+            <h3 id="archive-by-you-heading" class="archive-group-heading"><span class="visually-hidden">Archive: </span>Sent by you</h3>
+            <ul class="archive-list">
+              <li v-for="suggestion in answeredSent" :key="suggestion.pitch" class="archive-row">
+                <span class="archive-song">{{ songName(suggestion.item) }}</span>
+                <button v-if="sentFor(suggestion).word" class="archive-link" type="button" @click="openWord(suggestion.to, sentFor(suggestion).word.label)">
+                  {{ sentFor(suggestion).label }}
+                </button>
+                <span v-else>{{ sentFor(suggestion).label }}</span>
+                <Tip :text="status(suggestion).tip" align="end" v-slot="tip">
+                  <button class="archive-status" type="button" :aria-describedby="tip.describedby" :aria-expanded="tip.shown"
+                    @click="tip.toggle">{{ status(suggestion).label }}</button>
+                </Tip>
+              </li>
+            </ul>
+          </section>
+        </div>
       </section>
     </section>
   `,

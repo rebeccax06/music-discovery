@@ -118,6 +118,17 @@ describe("Sound Wall over HTTP", () => {
     expect(await described()).toBe("");
   });
 
+  test("a song added from a SoundCloud link, outside the library, is kept and shared like any other", async () => {
+    const ines = await app.signIn("Ines");
+    const { association } = (await app.request("/wall/associate", { label: "Pasted", description: "", visibility: "PUBLIC" }, ines.cookie)).body;
+    const pasted = "soundcloud:1234567890";
+    const added = await app.request("/wall/examples/add", example(association, pasted, { qualities: ["warm bass"], note: "From a link." }), ines.cookie);
+    expect(added.status).toBe(200);
+    await app.request("/wall/examples/visibility", { annotation: added.body.annotation, visibility: "SHARED" }, ines.cookie);
+    const shown = (await app.request("/wall/public", { username: "ines" })).body.wall.words[0].examples;
+    expect(shown.map((song: { item: string; note: string }) => [song.item, song.note])).toEqual([[pasted, "From a link."]]);
+  });
+
   test("refuses a duplicate or empty word, and songs, qualities, and notes outside what is offered, storing nothing", async () => {
     const sam = await app.signIn("Sam");
     const associate = (body: Record<string, unknown>) => app.request("/wall/associate", body, sam.cookie);
@@ -131,8 +142,10 @@ describe("Sound Wall over HTTP", () => {
     const association = created.body.association as string;
 
     const add = (extra: Record<string, unknown>) => app.request("/wall/examples/add", example(association, flickermood, extra), sam.cookie);
-    expect((await add({ item: "soundcloud:1" })).status).toBe(400);
-    expect((await add({ item: "https://evil.example/player" })).status).toBe(400);
+    // Any SoundCloud track number is a track; nothing else is, so no typed text reaches a player address.
+    for (const item of ["soundcloud:0", "soundcloud:", "soundcloud:12a", "soundcloud:1234567890123", "soundcloud:-5", " soundcloud:293", "https://evil.example/player", "https://soundcloud.com/forss/flickermood"]) {
+      expect({ item, status: (await add({ item })).status }).toEqual({ item, status: 400 });
+    }
     expect((await add({ qualities: ["perfect pitch"] })).status).toBe(400);
     expect((await add({ qualities: ["airy vocals", "soft drums", "warm bass", "slow tempo", "calm mood", "no vocals"] })).status).toBe(400);
     expect((await add({ qualities: ["airy vocals", "airy vocals"] })).status).toBe(400);

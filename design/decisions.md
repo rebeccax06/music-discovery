@@ -555,6 +555,135 @@ the owner looks at the wall shows the notice and the bubble within 10 seconds wi
 reload, and **Review** opens the word with the suggestion in its list. Contrast of the
 count on yellow is 9.80:1.
 
+## D20. Answered suggestions move to an archive
+
+**Difficulty.** Approving or denying a suggestion on the Friends page left it in the
+list, now marked Added or Denied. Over time, what still needed an answer was buried
+under what had already been settled, in both "Sent to you" and "Sent by you".
+
+**Decision.**
+- **The lists hold only what is waiting.** "Sent to you" lists new suggestions, plus a
+  match that is not yet added, since that still has a step left. "Sent by you" lists
+  what friends have not answered, which is also what can still be withdrawn. An answer
+  takes the row off the page at once.
+- **A small gray Archive button at the very bottom.** Below a thin gray line, under
+  both columns, a small gray "Archive" shows how many are archived. Pressing it opens
+  everything answered as compact one-line rows, all small and gray: song and artist,
+  who it came from or went to, the word, and the answer (Added, Partial, Denied for
+  what was sent to you; Reviewed, Added for what you sent). The two directions stay in
+  separate groups. No actions, no colors and no players, so the archive reads as
+  history. It is closed whenever the page opens.
+- **The focus stays in the list.** When an answer takes away the row that had the
+  focus, the focus moves to the row now in its place, or to the "Sent to you" heading
+  when none is left. Withdrawing works the same way.
+- Nothing changes in what the sender learns: only that a suggestion was reviewed, and
+  that it was added once the owner shares the song.
+
+**Rejected.** Deleting answered suggestions: the history is the only record of what was
+sent and what came of it. Hiding them after a delay: a row that disappears on its own
+looks like a lost answer. Keeping the panel colors in the archive (an earlier version):
+it competed with the open lists for attention.
+
+**Checked by.** Journey C: Warm Nights, answered on the word page earlier, is not in
+Alex's list but is in the archive as Added with Open Dreamy. Each of four approvals and
+denials removes its row and shows it in the archive as Added or Denied. The focus moves
+to the next row, and to the heading after the last one. The list then reads "All
+answered." Daniel's four reviewed suggestions are in the archive as Reviewed, not in
+"Sent by you". Journey C also checks that the archive starts closed and opens on a
+press.
+
+## D21. The Share panel says almost nothing until asked
+
+**Difficulty.** The Share panel ran to about 200 words: a sentence under each audience,
+a paragraph about notes and qualities, two sentences about the link, a sentence about
+people who aren't friends, and a full preview of the word. It took 1,300 pixels on a
+laptop.
+
+**Decision.**
+- **Audiences are one line each.** "Only you", "Your friends", and "Anyone with the
+  link" carry no sentence. What each means is a tip on hover or keyboard focus, and the
+  radio's description for screen readers.
+- **One short legend for the songs:** "Songs shown, with your notes and qualities".
+- **The link has no label line or paragraph.** Who can open it, and that renaming the
+  word changes it, is a tip on Copy link.
+- **The preview is folded away.** A small gray "What your friends see" (or "What
+  everyone sees") opens it. The name comes from what the server returns for people who
+  aren't friends, so it still says who can really see the word. It replaces the
+  sentence that said so.
+- The confirmation when no song is shown reads "Friends would see only the word."
+
+The panel is now 43 words and about 500 pixels tall.
+
+**Rejected.** Dropping the preview: seeing exactly what others see is the point of the
+panel (D5). Leaving it open: it was most of the length.
+
+**Checked by.** Journey A: each audience reads as its label alone, the tip shows on
+hover, and the radio is described by it. The preview starts closed, opens on a press,
+and shows exactly the shared song and note. Journey C checks the toggle reads "What
+everyone sees" once the word is public, and "What your friends see" again after.
+
+## D22. Each library song starts with what a listener is likely to hear
+
+**Difficulty.** Choosing a song opened 24 empty quality chips. New users did not know
+where to start, and many added songs with no qualities, which left the draft
+description empty.
+
+**Decision.** Each library song carries four starting picks, one from each group:
+vocals, rhythm, sound and feel. For example, Chill Day starts with no vocals, steady
+groove, lo-fi texture and calm mood. Choosing a song selects them, with "Picked to
+start, change any · Clear" above the chips. Any can be unpicked, and one more fits
+under the five-quality limit. Leaving with only the starting picks does not warn about
+unsaved work, because nothing was the person's own. Approving a suggestion on the
+Friends page adds the song with its starting picks, editable on the word page. A song
+added from a link has no starting picks, since the app knows nothing about it.
+
+The picks were chosen from each artist's style, not from a careful listen. They should
+be corrected after listening; they live in `shared/catalog.ts`.
+
+**Checked by.** `tests/shared/catalog.test.ts`: every pick is an offered quality,
+exactly one per group, under the limit. Journey A: Chill Day starts with its four, the
+line disappears once a pick changes and returns when it is restored, and Clear empties
+them.
+
+## D23. Any SoundCloud song can be added by pasting its link
+
+**Difficulty.** Only the 14 checked library songs could be added, so people could not
+use the music they actually meant.
+
+**Decision.**
+- **A "Paste a SoundCloud link" box** sits above the library in every song picker. The
+  browser asks SoundCloud's public oEmbed endpoint about the link (it allows requests
+  from browsers). SoundCloud's answer gives the track number, title and artist. The
+  song is listed under "From your links" and chosen, then continues exactly as a
+  library song does: qualities, note, Add (or Send suggestion).
+- **The server accepts any SoundCloud track number** (`soundcloud:` and up to twelve
+  digits) where it accepted only library songs. The player address is still built only
+  from those digits, so no text a person typed reaches it. Nothing new is stored, and
+  no endpoint was added.
+- **Anyone who sees the song looks it up by number.** Its title and artist come from
+  SoundCloud by track number, and are remembered in that browser. Looked up by number,
+  SoundCloud names the artist's page but not the song's, so the "SoundCloud" link opens
+  the artist's page there.
+- Refused with a reason beside the box: text that isn't a link, links outside
+  soundcloud.com, playlists, and links SoundCloud doesn't know.
+
+**Rejected.** Storing each added song on the server with a new concept: more state and
+endpoints for a title SoundCloud already serves. Fetching SoundCloud from the server:
+it adds an outbound request the browser can make itself.
+
+**Limitation.** The song's title depends on SoundCloud answering; until it does, the
+song reads "Looking up this song…". A song SoundCloud removes reads "This track is no
+longer available", and what the person saved about it stays.
+
+**Checked by.** `sound-wall.test.ts`: a song outside the library is kept and shared like
+any other, and malformed identities (no digits, letters, a leading zero, thirteen
+digits, links) are refused. Journey E (SoundCloud answered by a fixed reply): four kinds
+of bad link are refused beside the box. A link with tracking parameters is listed,
+chosen with no starting picks, and added with a quality and a note, and the draft
+follows it. It plays from its track number only. A second browser that never saw the
+link names it on the public word. A scripted check against the real SoundCloud added
+Forss's "Soulhack" from its link.
+
 ## How generated code was checked
 
 Most code in this increment was written with a coding agent. Before building on it:

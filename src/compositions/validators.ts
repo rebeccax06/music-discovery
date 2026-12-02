@@ -1,5 +1,5 @@
 import type { EndpointValidator } from "@mit-sdg/sync-engine/boundary";
-import { findTrack } from "../../shared/catalog.ts";
+import { SOUNDCLOUD_TRACK } from "../../shared/catalog.ts";
 import { MAX_NOTE, MAX_QUALITIES } from "../../shared/limits.ts";
 import { isQuality } from "../../shared/qualities.ts";
 
@@ -35,8 +35,13 @@ export function username(value: unknown) {
   return typeof value === "string" && value.length > 0 && value.length <= 64;
 }
 
-export function catalogTrack(value: unknown) {
-  return typeof value === "string" && findTrack(value) !== null;
+/**
+ * A SoundCloud track, named by its track number: one from the checked library, or one a person
+ * added by pasting its link. Only the digits ever reach a player address, so no text a person
+ * typed is built into one.
+ */
+export function soundcloudTrack(value: unknown) {
+  return typeof value === "string" && SOUNDCLOUD_TRACK.test(value);
 }
 
 export function note(value: unknown) {

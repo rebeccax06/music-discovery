@@ -2,7 +2,7 @@ import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { each, form, former, no, reaction, view, when, where } from "@mit-sdg/sync-engine/language";
 import { concepts } from "../concepts.ts";
 import { WordAfterWrite } from "./SoundWall.ts";
-import { boundedText, catalogTrack, identity, note, pickedQualities, session, username, validator } from "./validators.ts";
+import { boundedText, soundcloudTrack, identity, note, pickedQualities, session, username, validator } from "./validators.ts";
 
 const { Annotating, Associating, Friending, Pitching, UserAuthenticating } = concepts;
 
@@ -12,14 +12,14 @@ const sessionOnly = validator(["session"], session, "Expected a session.");
 
 const sendInput = validator(
   ["session", "association", "item", "note"],
-  (value) => session(value) && identity(value.association) && catalogTrack(value.item) && note(value.note),
-  "Expected a word, a track from the library, and a note.",
+  (value) => session(value) && identity(value.association) && soundcloudTrack(value.item) && note(value.note),
+  "Expected a word, a SoundCloud track, and a note.",
 );
 
 const sendToFriendInput = validator(
   ["session", "username", "item", "note"],
-  (value) => session(value) && username(value.username) && catalogTrack(value.item) && note(value.note),
-  "Expected a friend's username, a track from the library, and a note.",
+  (value) => session(value) && username(value.username) && soundcloudTrack(value.item) && note(value.note),
+  "Expected a friend's username, a SoundCloud track, and a note.",
 );
 
 const fileInput = validator(

@@ -1,10 +1,11 @@
 import { computed, defineComponent, onMounted, ref, watch, type PropType } from "vue/dist/vue.esm-bundler.js";
-import { findTrack } from "../../shared/catalog.ts";
 import { audienceOf, audiences } from "../audience.ts";
 import { address, wordKey } from "../route.ts";
 import type { Audience, Example, PublicWord, Word } from "../types.ts";
+import { trackName } from "../tracks.ts";
 import type { Wall } from "../wall.ts";
 import SharedWord from "./SharedWord.ts";
+import Tip from "./Tip.ts";
 
 /**
  * Everything about who can see a word, in one place. Two stored facts decide what someone else
@@ -13,7 +14,7 @@ import SharedWord from "./SharedWord.ts";
  * out the combination.
  */
 export default defineComponent({
-  components: { SharedWord },
+  components: { SharedWord, Tip },
   props: {
     word: { type: Object as PropType<Word>, required: true },
     username: { type: String, required: true },
@@ -36,6 +37,11 @@ export default defineComponent({
     const linkField = ref<HTMLInputElement | null>(null);
     const sharedCount = computed(() => props.word.examples.filter(example => example.visibility === "SHARED").length);
     const link = computed(() => address({ wall: props.username, word: wordKey(props.word.label) }).toString());
+    const linkHint = computed(() => (props.word.visibility === "LIMITED"
+      ? "Only friends who are signed in can open it."
+      : "Anyone with the link can open it.") + " Renaming the word changes its link.");
+    // The preview of what others see stays folded away until asked for.
+    const previewOpen = ref(false);
 
     function syncDialog() {
       // Yield focus to the existing sign-in form, then reopen at the same settings.
@@ -58,10 +64,7 @@ export default defineComponent({
       emit("close");
     }
 
-    function title(example: Example) {
-      const entry = findTrack(example.item);
-      return entry ? `${entry.title} by ${entry.artist}` : "A track that is no longer available";
-    }
+    const title = (example: Example) => trackName(example.item);
 
     async function refreshPreview() {
       previewError.value = "";
@@ -144,7 +147,7 @@ export default defineComponent({
     }
 
     return {
-      dialog, audiences, pending, error, feedback, asking, choice, views, previewError, linkField, link,
+      dialog, audiences, pending, error, feedback, asking, choice, views, previewError, linkField, link, linkHint, previewOpen,
       title, toggleSong, choose, open, shareAllAndOpen, copyLink, close,
     };
   },
@@ -160,17 +163,17 @@ export default defineComponent({
       <div class="share">
         <fieldset class="audiences" :disabled="!!pending">
           <legend>Who can open {{ word.label }}</legend>
-          <label v-for="audience in audiences" :key="audience.value" class="audience-choice" :class="{ 'is-current': choice === audience.value }">
-            <input type="radio" name="audience" :value="audience.value" :checked="choice === audience.value" @change="choose(audience.value)">
-            <span>
+          <Tip v-for="audience in audiences" :key="audience.value" :text="audience.explain" align="end" v-slot="tip">
+            <label class="audience-choice" :class="{ 'is-current': choice === audience.value }">
+              <input type="radio" name="audience" :value="audience.value" :checked="choice === audience.value"
+                :aria-describedby="tip.describedby" @change="choose(audience.value)">
               <span class="audience-label">{{ audience.label }}</span>
-              <span class="field-hint">{{ audience.explain }}</span>
-            </span>
-          </label>
+            </label>
+          </Tip>
         </fieldset>
 
         <div v-if="asking" class="confirm is-start" role="group" aria-labelledby="share-ask">
-          <p id="share-ask">No songs are shown with {{ word.label }} yet, so {{ asking === 'LIMITED' ? 'friends' : 'visitors' }} would see only the word.</p>
+          <p id="share-ask">{{ asking === 'LIMITED' ? 'Friends' : 'Visitors' }} would see only the word.</p>
           <div class="form-actions">
             <button class="primary" type="button" :disabled="!!pending" @click="shareAllAndOpen">
               Show {{ word.examples.length === 1 ? 'the song' : 'all ' + word.examples.length + ' songs' }} too
@@ -180,8 +183,7 @@ export default defineComponent({
           </div>
         </div>
         <fieldset v-if="word.examples.length" class="share-songs" :disabled="!!pending">
-          <legend>Songs shown with the word</legend>
-          <p class="field-hint">Your note and the qualities you picked are shown with a song.<template v-if="word.visibility === 'PRIVATE'"> Nobody sees them until you share the word.</template></p>
+          <legend>Songs shown, with your notes and qualities</legend>
           <label v-for="example in word.examples" :key="example.annotation" class="check">
             <input type="checkbox" :checked="example.visibility === 'SHARED'" @change="toggleSong(example, $event)">
             <span>{{ title(example) }}</span>
@@ -191,29 +193,31 @@ export default defineComponent({
 
         <template v-if="word.visibility !== 'PRIVATE'">
           <div class="field share-link">
-            <label for="share-link">Link to this word</label>
+            <label for="share-link" class="visually-hidden">Link to this word</label>
             <div class="link-row">
               <input id="share-link" ref="linkField" :value="link" readonly @focus="$event.target.select()">
-              <button class="action" type="button" @click="copyLink">Copy link</button>
+              <Tip :text="linkHint" align="end" v-slot="tip">
+                <button class="action" type="button" :aria-describedby="tip.describedby" @click="copyLink">Copy link</button>
+              </Tip>
             </div>
-            <p class="field-hint">
-              <template v-if="word.visibility === 'LIMITED'">Only friends who are signed in can open it. Anyone else sees that there is no public word by this name.</template>
-              <template v-else>Anyone with the link can open it.</template>
-              Renaming the word changes its link.
-            </p>
           </div>
           <div class="visitor-view">
-            <h3>What {{ word.visibility === 'LIMITED' ? 'your friends see' : 'others see' }}</h3>
             <p v-if="previewError" class="error" role="alert">{{ previewError }}</p>
             <template v-else-if="views">
-              <div v-if="views.friends" class="preview">
-                <p class="preview-title">{{ username }}’s {{ views.friends.label }}</p>
-                <SharedWord :word="views.friends" :owner="username" />
+              <!-- Named from what the server returns, so it says who can really see it. -->
+              <h3 class="visitor-view-heading">
+                <button class="quiet-toggle" type="button" :aria-expanded="previewOpen ? 'true' : 'false'" aria-controls="share-preview"
+                  @click="previewOpen = !previewOpen">
+                  {{ views.anyone ? 'What everyone sees' : 'What your friends see' }}
+                  <span class="toggle-chevron" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div v-show="previewOpen" id="share-preview">
+                <div v-if="views.friends" class="preview">
+                  <p class="preview-title">{{ username }}’s {{ views.friends.label }}</p>
+                  <SharedWord :word="views.friends" :owner="username" />
+                </div>
               </div>
-              <p class="meta preview-others">
-                <template v-if="views.anyone">People who aren’t your friends see the same.</template>
-                <template v-else>People who aren’t your friends can’t open it.</template>
-              </p>
             </template>
           </div>
         </template>
