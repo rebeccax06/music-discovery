@@ -1375,6 +1375,106 @@ body:has(.share-dialog[open]) {
 }
 
 /* Friends */
+.friends-page {
+  width: min(54rem, 100%);
+  margin-inline: auto;
+}
+.friends-intro {
+  padding-block: var(--space-2) var(--space-5);
+}
+.friends-intro .lead {
+  margin-top: var(--space-2);
+}
+.friends-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "friends"
+    "connections"
+    "suggestions";
+  align-items: start;
+  gap: var(--space-6);
+}
+.friends-list {
+  grid-area: friends;
+}
+.friends-connections {
+  grid-area: connections;
+  display: grid;
+  gap: var(--space-3);
+}
+.friends-suggestions {
+  grid-area: suggestions;
+}
+@media (min-width: 49rem) {
+  .friends-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.55fr);
+    grid-template-areas:
+      "friends connections"
+      "suggestions connections";
+  }
+}
+.friends-panel,
+.friends-empty {
+  min-width: 0;
+  padding: var(--space-4) clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.friends-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  background: var(--surface);
+}
+.add-friend-panel {
+  background: var(--accent-soft);
+}
+.friend-username-field {
+  display: grid;
+  gap: var(--space-2);
+}
+.friend-username-field input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.friend-field-error {
+  position: relative;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-field);
+  background: var(--peach);
+  color: var(--error);
+  font-size: var(--text-control);
+}
+.friend-field-error::before {
+  position: absolute;
+  inset-block-start: -0.25rem;
+  inset-inline-start: var(--space-4);
+  width: var(--space-2);
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  background: inherit;
+  content: "";
+}
+.sent-requests {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+}
+.sent-request-recipient {
+  display: grid;
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+.friends-empty {
+  display: grid;
+  gap: var(--space-1);
+  background: var(--surface);
+  border-style: dashed;
+}
+.friends-page .record-section {
+  width: 100%;
+  margin-top: 0;
+}
 .friend-standing {
   display: grid;
   justify-items: start;
@@ -1401,15 +1501,14 @@ body:has(.share-dialog[open]) {
   overflow-wrap: anywhere;
 }
 .person .form-actions {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
-.requests {
-  padding: var(--space-4);
-  background: var(--accent-soft);
-  border-radius: var(--radius-card);
+.person > .text-button {
+  margin-inline-start: auto;
 }
 .friend-cards {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
   gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -1417,6 +1516,7 @@ body:has(.share-dialog[open]) {
 }
 .friend-card {
   display: grid;
+  align-content: start;
   gap: var(--space-3);
   padding: var(--space-4);
   background: var(--surface);
@@ -1426,18 +1526,35 @@ body:has(.share-dialog[open]) {
 .friend-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+}
+.friend-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.friend-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--target);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 650;
 }
 .friend-name {
   font-size: var(--text-section);
   font-weight: 580;
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 .friend-words {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -1445,7 +1562,10 @@ body:has(.share-dialog[open]) {
 }
 .friend-word {
   display: grid;
-  gap: 0.1rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
   min-height: var(--target);
   padding: var(--space-2) var(--space-4);
   color: var(--ink);
@@ -1459,6 +1579,19 @@ body:has(.share-dialog[open]) {
 }
 .friend-word-label {
   font-weight: 620;
+  overflow-wrap: anywhere;
+}
+.friend-word .meta {
+  grid-column: 1;
+}
+.friend-word-audience {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-control);
 }
 .text-button.is-quiet {
   justify-self: start;

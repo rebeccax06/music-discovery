@@ -429,7 +429,10 @@ describe("Journey B: become friends and suggest a song", () => {
     await nav(daniel, /Friends/).click();
     const card = daniel.locator(".friend-card").filter({ hasText: alexName });
     await visible(card.getByRole("button", { name: /Dreamy/ }));
-    await visible(card.getByText("1 song · Friends"));
+    await visible(card.getByText("1 song", { exact: true }));
+    await visible(card.getByText("Friends", { exact: true }));
+    expect(await daniel.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(await daniel.evaluate(() => window.innerWidth));
     await snap(daniel, "b4-friends-page");
     await card.getByRole("button", { name: /Dreamy/ }).click();
 
