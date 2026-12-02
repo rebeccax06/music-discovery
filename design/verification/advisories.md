@@ -1,7 +1,7 @@
 # Engine advisories
 
-`bun run check` passes, and the sync-engine checker also reports 33 advisories: 29
-warnings and 4 notices. Each was reviewed. None is a defect, for the reasons below, and
+`bun run check` passes, and the sync-engine checker also reports 38 advisories: 32
+warnings and 6 notices. Each was reviewed. None is a defect, for the reasons below, and
 each reason names the test that would catch it if it stopped being true.
 
 [`scripts/advisories.ts`](../../scripts/advisories.ts) runs as part of `bun run check`.
@@ -10,7 +10,7 @@ It compares the checker's advisories with the reviewed list in
 reported. A change that introduces an advisory cannot pass until someone reviews it,
 explains it here, and runs `bun scripts/advisories.ts --update`.
 
-## `MISSING_ENDPOINT_FALLBACK` (29 warnings, one per endpoint path)
+## `MISSING_ENDPOINT_FALLBACK` (32 warnings, one per endpoint path)
 
 > Endpoint … has no recognized total answer path; an admitted request can time out when
 > every answer guard drops.
@@ -41,6 +41,7 @@ exactly one record.
 | SoundWall.Examples.UpdateExample, SetExampleVisibility, RemoveExample | `/wall/examples/update`, `/wall/examples/visibility`, `/wall/examples/remove` |
 | SoundWall.Reading.ListWall, PreviewWall | `/wall/list`, `/wall/preview` |
 | Suggestions.Sending.ListSent, Withdraw | `/suggestions/sent`, `/suggestions/withdraw` |
+| Suggestions.ToFriends.ListReceived | `/suggestions/received` |
 | Suggestions.Reviewing.Review | `/suggestions/review` |
 | Friends.Circle.List | `/friends/list` |
 
@@ -58,6 +59,8 @@ set of guards is complementary: for any stored state, exactly one branch matches
 | `/wall/visit` | `friend`: owner exists and is a friend. `not-friend`: owner exists and `no(` friend `)`. `no-wall`: `no(` owner exists `)` | Partition of three cases |
 | `/suggestions/send` | `public-word`: visibility is `PUBLIC`. `friends-word`: `LIMITED` and the sender is the owner's friend. `no-open-word`: `no(PUBLIC)` and `no(friendsWord)` | The third is the negation of the first two together; `friendsWord` is the same condition as the second |
 | `/suggestions/promote` | `own-match`: the actor is the recipient and the fit is `MATCH`. `not-own-match`: `no(` the same `)` | Exact negation |
+| `/suggestions/send-to-friend` | `friend`: the username exists and is the sender's friend. `not-a-friend`: `no(friendNamed)` | Exact negation; `friendNamed` is the same two lines |
+| `/suggestions/file` | `own-song-own-word`: the pitch was made to the actor for no word, and the word is theirs. `not-fileable`: `no(fileable)` | Exact negation; `fileable` is the same two lines |
 | `/friends/request`, `accept`, `decline`, `cancel`, `remove` | `known`: the username exists. `unknown`: `no(` the same `)` | Exact negation |
 
 **The one way a request could go unanswered.** Sibling guards do not read one shared
@@ -90,7 +93,7 @@ fails the suite. The sweep also fails when a route is added without being added 
 The other HTTP tests drive each branch above: wrong owner, private word, missing word,
 friend and non-friend, unknown username.
 
-## `ORDER_SENSITIVE_FORMER` (4 notices)
+## `ORDER_SENSITIVE_FORMER` (6 notices)
 
 > Former … contains a source-order-sensitive selection.
 
@@ -103,6 +106,8 @@ unique within it, so no two rows tie:
 | the personal sound wall | words by label; songs by annotation; suggestions by pitch | One word per person and normalized label (unique index); identities are random UUIDs |
 | the sound wall of (user) open to (levels) | words by label; songs by annotation | Same as above |
 | the suggestions (user) has sent | pitch | Random UUID |
+| the suggestions (user) sent for no particular word | pitch | Random UUID |
+| the suggestions made to (user) | pitch, in both lists | Random UUID |
 | the friends and requests of (user) | username | Usernames are unique, ignoring case (unique index) |
 
 The HTTP tests compare whole responses with `toEqual`, including order, so a change

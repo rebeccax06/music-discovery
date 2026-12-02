@@ -10,7 +10,19 @@
  *
  * Needs MongoDB running, like `bun test`. It edits source files while it runs and always restores
  * them, even when interrupted with Ctrl+C.
+ *
+ * It refuses to start while `bun run dev` is running. A watching server restarts on every planted
+ * bug and runs its startup sweep against its own database with that bug in place. On December 1
+ * that cleared every song in a local demo database.
  */
+const watching = Bun.spawnSync(["pgrep", "-f", "watch src/main.ts"]).stdout.toString().trim();
+if (watching) {
+  console.error(
+    "Stop `bun run dev` first (process " + watching.split("\n").join(", ") + "). The mutation check edits source files, " +
+    "and a watching server would restart with each planted bug and run its startup sweep against your database.",
+  );
+  process.exit(1);
+}
 type Mutation = { bug: string; file: string; find: string; replace: string; tests: string[] };
 
 const mutations: Mutation[] = [
@@ -108,6 +120,20 @@ const mutations: Mutation[] = [
     find: `if (!await missing(context)) continue;`,
     replace: `if (await missing(context)) continue;`,
     tests: ["tests/integration/orphans.test.ts"],
+  },
+  {
+    bug: "The repair after a pitch clears songs sent for any word",
+    file: "src/compositions/Suggestions.ts",
+    find: `      no(UserAuthenticating._username({ user: target })),\n`,
+    replace: ``,
+    tests: ["tests/integration/suggestions.test.ts"],
+  },
+  {
+    bug: "The startup sweep clears songs sent for any word",
+    file: "src/maintenance.ts",
+    find: `if (!await missing(target) || await person(target)) continue;`,
+    replace: `if (!await missing(target)) continue;`,
+    tests: ["tests/integration/suggestions.test.ts"],
   },
 ];
 

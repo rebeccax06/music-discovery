@@ -97,6 +97,10 @@
   },
   {
     "code": "MISSING_ENDPOINT_FALLBACK",
+    "message": "Endpoint \"Suggestions.Reviewing.File\" at \"/suggestions/file\" has no recognized total answer path; an admitted request can time out when every answer guard drops."
+  },
+  {
+    "code": "MISSING_ENDPOINT_FALLBACK",
     "message": "Endpoint \"Suggestions.Reviewing.Promote\" at \"/suggestions/promote\" has no recognized total answer path; an admitted request can time out when every answer guard drops."
   },
   {
@@ -116,6 +120,14 @@
     "message": "Endpoint \"Suggestions.Sending.Withdraw\" at \"/suggestions/withdraw\" has no recognized total answer path; an admitted request can time out when every answer guard drops."
   },
   {
+    "code": "MISSING_ENDPOINT_FALLBACK",
+    "message": "Endpoint \"Suggestions.ToFriends.ListReceived\" at \"/suggestions/received\" has no recognized total answer path; an admitted request can time out when every answer guard drops."
+  },
+  {
+    "code": "MISSING_ENDPOINT_FALLBACK",
+    "message": "Endpoint \"Suggestions.ToFriends.SendToFriend\" at \"/suggestions/send-to-friend\" has no recognized total answer path; an admitted request can time out when every answer guard drops."
+  },
+  {
     "code": "ORDER_SENSITIVE_FORMER",
     "message": "Former \"the friends and requests of (user)\" contains a source-order-sensitive selection."
   },
@@ -130,5 +142,13 @@
   {
     "code": "ORDER_SENSITIVE_FORMER",
     "message": "Former \"the suggestions (user) has sent\" contains a source-order-sensitive selection."
+  },
+  {
+    "code": "ORDER_SENSITIVE_FORMER",
+    "message": "Former \"the suggestions (user) sent for no particular word\" contains a source-order-sensitive selection."
+  },
+  {
+    "code": "ORDER_SENSITIVE_FORMER",
+    "message": "Former \"the suggestions made to (user)\" contains a source-order-sensitive selection."
   }
 ]

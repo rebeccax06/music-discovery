@@ -19,6 +19,7 @@ const secret = {
   ownerResponse: "canary-owner-response",
   friendPitchNote: "canary-friend-pitch-note",
   otherPitchNote: "canary-other-contributor-pitch-note",
+  loosePitchNote: "canary-song-sent-for-no-word-note",
 };
 /** Stored in a word limited to friends: for a friend to read, and for no one else. */
 const friendsOnly = {
@@ -37,7 +38,7 @@ describe("Private content", () => {
   let other: { cookie: string; user: string };
   let stranger: { cookie: string; user: string };
   let confidant: { cookie: string; user: string };
-  let ids: { publicWord: string; privateWord: string; friendsWord: string; shared: string; hidden: string; friendPitch: string; otherPitch: string };
+  let ids: { publicWord: string; privateWord: string; friendsWord: string; shared: string; hidden: string; friendPitch: string; otherPitch: string; loosePitch: string };
 
   beforeAll(async () => {
     app = await startApplication();
@@ -72,9 +73,11 @@ describe("Private content", () => {
     await created("/wall/examples/add", { association: friendsWord, item: blueBoi, role: "EXAMPLE", note: secret.privateExampleNote, qualities: [privateQualities[0]] }, owner.cookie);
     await created("/friends/request", { username: "Owner" }, confidant.cookie);
     await created("/friends/accept", { username: "Confidant" }, owner.cookie);
+    // A song the friend sent for no particular word, with a note only the two of them may read.
+    const loosePitch = (await created("/suggestions/send-to-friend", { username: "Owner", item: arcade, note: secret.loosePitchNote }, confidant.cookie)).pitch;
     // A request that was never accepted grants nothing.
     await created("/friends/request", { username: "Owner" }, stranger.cookie);
-    ids = { publicWord, privateWord, friendsWord, shared, hidden, friendPitch, otherPitch };
+    ids = { publicWord, privateWord, friendsWord, shared, hidden, friendPitch, otherPitch, loosePitch };
   });
   afterAll(async () => { await app?.close(); });
 
@@ -110,6 +113,10 @@ describe("Private content", () => {
       "/suggestions/withdraw": { pitch: ids.otherPitch },
       "/suggestions/review": { pitch: ids.otherPitch, fit: "MATCH", response: "" },
       "/suggestions/promote": { pitch: ids.friendPitch, note: "", qualities: [] },
+      // Aimed at someone none of the readers is friends with, so it may not take effect.
+      "/suggestions/send-to-friend": { username: "OtherFriend", item: blueBoi, note: "" },
+      "/suggestions/received": {},
+      "/suggestions/file": { pitch: ids.loosePitch, association: ids.privateWord, note: "", qualities: [] },
       // Last, because it ends the reader's session.
       "/auth/logout": {},
     };
@@ -120,7 +127,8 @@ describe("Private content", () => {
   });
 
   test("the sweep can see what it is looking for: the owner and a friend receive the markers meant for them", async () => {
-    const text = JSON.stringify((await app.request("/wall/list", {}, owner.cookie)).body);
+    const text = JSON.stringify((await app.request("/wall/list", {}, owner.cookie)).body)
+      + JSON.stringify((await app.request("/suggestions/received", {}, owner.cookie)).body);
     for (const marker of Object.values(secret)) expect(text).toContain(marker);
     for (const quality of privateQualities) expect(text).toContain(quality);
     expect(text).toContain('"fit":"PARTIAL"');
@@ -141,9 +149,10 @@ describe("Private content", () => {
       { name: "signed out", cookie: "", mayRead: [] as string[] },
       { name: "account with an unanswered friend request", cookie: stranger.cookie, mayRead: [] },
       { name: "contributor who is not a friend", cookie: friend.cookie, mayRead: [secret.friendPitchNote] },
-      { name: "friend", cookie: confidant.cookie, mayRead: Object.values(friendsOnly) },
+      { name: "friend", cookie: confidant.cookie, mayRead: [...Object.values(friendsOnly), secret.loosePitchNote] },
     ];
     const ownerBefore = (await app.request("/wall/list", {}, owner.cookie)).body;
+    const receivedBefore = (await app.request("/suggestions/received", {}, owner.cookie)).body;
 
     for (const reader of readers) {
       for (const [path, body] of Object.entries(calls())) {
@@ -164,6 +173,7 @@ describe("Private content", () => {
 
     // The sweep also sent every changing request as each reader. None of them may have taken effect.
     expect((await app.request("/wall/list", {}, owner.cookie)).body).toEqual(ownerBefore);
+    expect((await app.request("/suggestions/received", {}, owner.cookie)).body).toEqual(receivedBefore);
   });
 
 });

@@ -5,6 +5,7 @@ import type { applicationConceptSet as ApplicationConceptSet } from "../src/conc
 
 type AtPath<T, P extends readonly string[]> = P extends readonly [infer H extends string, ...infer R extends string[]] ? H extends keyof T ? AtPath<T[H], R> : H extends `${number}` ? T extends readonly (infer Item)[] ? AtPath<Item, R> : never : never : T;
 type QueryRow<T> = T extends readonly (infer Row)[] ? Row : T;
+type AllOf<T extends readonly unknown[]> = T extends readonly [infer Head, ...infer Rest] ? Head & AllOf<Rest> : unknown;
 type OneOf<T extends readonly unknown[]> = T[number];
 type Jsonify<T> = T extends Date ? string : T extends null | boolean | number | string ? T : T extends (...args: never[]) => unknown ? never : T extends readonly (infer Item)[] ? Jsonify<Item>[] : T extends object ? { [K in keyof T]: Jsonify<T[K]> } : never;
 
@@ -163,6 +164,22 @@ export type SoundItOutWire = {
     output: Record<string, never>;
     error: { error: AppWideError | "ALREADY_FRIENDS" | "INVALID_INPUT" | "PERSON_NOT_FOUND" | "REQUEST_EXISTS" | "REQUEST_WAITING" | "SELF_REQUEST" | "UNKNOWN_SESSION" };
   };
+  "/suggestions/file": {
+    input: {
+      "association": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Annotating"]["annotate"]>[0], ["context"]>>;
+      "note": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Annotating"]["annotate"]>[0], ["note"]>>;
+      "pitch": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Pitching"]["_get"]>[0], ["pitch"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Pitching"]["review"]>[0], ["pitch"]>]>>;
+      "qualities": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Annotating"]["annotate"]>[0], ["qualities"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["UserAuthenticating"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "annotation": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["annotate"]>>, ["annotation"]>>;
+      "word": {
+        "label": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_get"]>>>, ["label"]>> | null;
+      };
+    };
+    error: { error: AppWideError | "ANNOTATION_EXISTS" | "INVALID_INPUT" | "INVALID_REVIEW" | "NOT_RECIPIENT" | "UNKNOWN_PITCH" | "UNKNOWN_SESSION" };
+  };
   "/suggestions/promote": {
     input: {
       "note": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Annotating"]["annotate"]>[0], ["note"]>>;
@@ -177,6 +194,32 @@ export type SoundItOutWire = {
       };
     };
     error: { error: AppWideError | "ANNOTATION_EXISTS" | "INVALID_INPUT" | "NOT_A_MATCH" | "UNKNOWN_SESSION" };
+  };
+  "/suggestions/received": {
+    input: {
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["UserAuthenticating"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "received": {
+        "forWords": {
+          "fit": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["fit"]>>;
+          "from": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["UserAuthenticating"]["_username"]>>>, ["username"]>>;
+          "item": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["item"]>>;
+          "label": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["label"]>>;
+          "note": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["note"]>>;
+          "pitch": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["pitch"]>>;
+          "word": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>[0], ["target"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>]>>;
+        }[];
+        "withoutWord": {
+          "fit": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["fit"]>>;
+          "from": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["UserAuthenticating"]["_username"]>>>, ["username"]>>;
+          "item": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["item"]>>;
+          "note": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["note"]>>;
+          "pitch": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["pitch"]>>;
+        }[];
+      };
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "UNKNOWN_SESSION" };
   };
   "/suggestions/review": {
     input: {
@@ -208,6 +251,18 @@ export type SoundItOutWire = {
     };
     error: { error: AppWideError | "ALREADY_PITCHED" | "INVALID_INPUT" | "SELF_PITCH" | "UNKNOWN_SESSION" | "WORD_NOT_FOUND" };
   };
+  "/suggestions/send-to-friend": {
+    input: {
+      "item": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Pitching"]["pitch"]>[0], ["item"]>>;
+      "note": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Pitching"]["pitch"]>[0], ["note"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["UserAuthenticating"]["current"]>[0], ["session"]>>;
+      "username": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["UserAuthenticating"]["_byUsername"]>[0], ["username"]>>;
+    };
+    output: {
+      "pitch": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["pitch"]>>, ["pitch"]>>;
+    };
+    error: { error: AppWideError | "ALREADY_PITCHED" | "INVALID_INPUT" | "PERSON_NOT_FOUND" | "SELF_PITCH" | "UNKNOWN_SESSION" };
+  };
   "/suggestions/sent": {
     input: {
       "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["UserAuthenticating"]["current"]>[0], ["session"]>>;
@@ -220,6 +275,9 @@ export type SoundItOutWire = {
         "reviewed": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_sentBy"]>>>, ["reviewed"]>>;
         "to": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["UserAuthenticating"]["_username"]>>>, ["username"]>>;
         "word": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_sentBy"]>>>, ["target"]>>;
+      }[];
+      "withoutWord": {
+        "pitch": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_sentBy"]>>>, ["pitch"]>>;
       }[];
     };
     error: { error: AppWideError | "INVALID_INPUT" | "UNKNOWN_SESSION" };
@@ -586,6 +644,21 @@ export type SoundItOutWireHttp = {
     output: Record<string, never>;
     error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
+  "/suggestions/file": {
+    input: {
+      "association": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Annotating"]["annotate"]>[0], ["context"]>>;
+      "note": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Annotating"]["annotate"]>[0], ["note"]>>;
+      "pitch": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Pitching"]["_get"]>[0], ["pitch"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Pitching"]["review"]>[0], ["pitch"]>]>>;
+      "qualities": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Annotating"]["annotate"]>[0], ["qualities"]>>;
+    };
+    output: {
+      "annotation": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["annotate"]>>, ["annotation"]>>;
+      "word": {
+        "label": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_get"]>>>, ["label"]>> | null;
+      };
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
   "/suggestions/promote": {
     input: {
       "note": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Annotating"]["annotate"]>[0], ["note"]>>;
@@ -599,6 +672,30 @@ export type SoundItOutWireHttp = {
       };
     };
     error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/suggestions/received": {
+    input: Record<string, never>;
+    output: {
+      "received": {
+        "forWords": {
+          "fit": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["fit"]>>;
+          "from": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["UserAuthenticating"]["_username"]>>>, ["username"]>>;
+          "item": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["item"]>>;
+          "label": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["label"]>>;
+          "note": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["note"]>>;
+          "pitch": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["pitch"]>>;
+          "word": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>[0], ["target"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>]>>;
+        }[];
+        "withoutWord": {
+          "fit": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["fit"]>>;
+          "from": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["UserAuthenticating"]["_username"]>>>, ["username"]>>;
+          "item": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["item"]>>;
+          "note": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["note"]>>;
+          "pitch": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_forTarget"]>>>, ["pitch"]>>;
+        }[];
+      };
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };
   "/suggestions/review": {
     input: {
@@ -628,6 +725,17 @@ export type SoundItOutWireHttp = {
     };
     error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
+  "/suggestions/send-to-friend": {
+    input: {
+      "item": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Pitching"]["pitch"]>[0], ["item"]>>;
+      "note": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Pitching"]["pitch"]>[0], ["note"]>>;
+      "username": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["UserAuthenticating"]["_byUsername"]>[0], ["username"]>>;
+    };
+    output: {
+      "pitch": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["pitch"]>>, ["pitch"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
   "/suggestions/sent": {
     input: Record<string, never>;
     output: {
@@ -638,6 +746,9 @@ export type SoundItOutWireHttp = {
         "reviewed": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_sentBy"]>>>, ["reviewed"]>>;
         "to": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["UserAuthenticating"]["_username"]>>>, ["username"]>>;
         "word": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_sentBy"]>>>, ["target"]>>;
+      }[];
+      "withoutWord": {
+        "pitch": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Pitching"]["_sentBy"]>>>, ["pitch"]>>;
       }[];
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
