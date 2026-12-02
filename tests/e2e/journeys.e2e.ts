@@ -418,18 +418,48 @@ describe("Journey B: become friends and suggest a song", () => {
     await nav(alex, /Friends/).click();
     await visible(alex.getByRole("heading", { name: "Friends", level: 1 }));
     const requests = alex.locator(".requests");
-    await visible(requests.getByText(danielName));
+    await visible(requests.locator(".person-name").getByText(danielName));
     await snap(alex, "b3-request-waiting");
+
+    // Asking someone who already asked points to their request instead of failing.
+    await alex.getByLabel("Add a friend by username").fill(danielName.toUpperCase());
+    await alex.getByRole("button", { name: "Send request" }).click();
+    await visible(alex.getByText(`${danielName} already asked you. Answer their request above.`));
+    expect(await alex.getByRole("button", { name: `Accept ${danielName}` }).count()).toBe(1);
+    await alex.waitForFunction(() => document.activeElement?.closest(".requests .person") !== null);
+
     await requests.getByRole("button", { name: `Accept ${danielName}` }).click();
     await gone(alex.locator(".requests"));
+    await gone(alex.getByText("already asked you"));
     await visible(alex.locator(".friend-card").getByRole("heading", { name: danielName }));
+  });
+
+  test("the visitor still on the owner's wall sees the word they followed open once they are friends, without reloading", async () => {
+    // The visitor arrived by the word's link, which said it would appear once they were friends. The
+    // app checks the circle in the background every ten seconds while the tab is in view.
+    await daniel.getByRole("heading", { name: `${alexName}’s Dreamy`, level: 1 }).waitFor({ timeout: Math.max(WAIT, 15_000) });
+    await visible(daniel.getByText("Like hearing a party from the next room."));
+    const address = new URL(daniel.url()).searchParams;
+    expect([address.get("wall"), address.get("word")]).toEqual([alexName, "dreamy"]);
   });
 
   test("once friends, the visitor finds the word among their friends' words and opens it", async () => {
     await nav(daniel, /Friends/).click();
     const card = daniel.locator(".friend-card").filter({ hasText: alexName });
     await visible(card.getByRole("button", { name: /Dreamy/ }));
-    await visible(card.getByText("1 song · Friends"));
+    await visible(card.getByRole("button", { name: /Dreamy/ }).getByText("1 song"));
+    await visible(daniel.locator(".your-name").getByText(danielName, { exact: true }));
+    // Explanations wait for a hover: the page itself carries no paragraph of instructions.
+    expect(await daniel.locator(".friends-page .lead, .friends-page .field-hint").count()).toBe(0);
+    await daniel.getByRole("button", { name: "About friends" }).hover();
+    await visible(daniel.getByRole("tooltip").filter({ hasText: "Friends can open the words you share with friends" }));
+    await daniel.mouse.move(0, 0);
+    await gone(daniel.getByRole("tooltip").filter({ hasText: "Friends can open the words you share with friends" }));
+    await daniel.getByLabel("Add a friend by username").fill(alexName);
+    await daniel.getByRole("button", { name: "Send request" }).click();
+    await visible(daniel.locator(".add-friend-form").getByRole("alert").filter({ hasText: `You and ${alexName} are already friends.` }));
+    await daniel.getByLabel("Add a friend by username").fill("");
+    await gone(daniel.locator(".add-friend-form .error"));
     await snap(daniel, "b4-friends-page");
     await card.getByRole("button", { name: /Dreamy/ }).click();
 
@@ -480,12 +510,46 @@ describe("Journey B: become friends and suggest a song", () => {
     expect(await sent.count()).toBe(1);
     await snap(daniel, "b5-suggestion-sent");
   });
+
+  test("a friend can suggest from the Friends page in a small popup, and follow and withdraw it there", async () => {
+    await nav(daniel, /Friends/).click();
+    const card = daniel.locator(".friend-card").filter({ hasText: alexName });
+    const trigger = card.getByRole("button", { name: `Suggest a song to ${alexName}` });
+    await trigger.click();
+    const popup = daniel.getByRole("dialog", { name: `Suggest a song to ${alexName}` });
+    await visible(popup);
+    await visible(popup.getByRole("radio", { name: "Dreamy" }));
+    await visible(popup.locator(".suggest-meaning").getByText("Like hearing a party from the next room."));
+    await visible(song(popup, "Chill Day").getByText("Already on this word"));
+    await visible(song(popup, "Warm Nights").getByText("You suggested this"));
+    await snap(daniel, "b6-suggest-popup");
+
+    const row = song(popup, "In My Dreams");
+    await row.getByRole("button", { name: "Choose In My Dreams" }).click();
+    await row.getByLabel("Why this song?").fill("Hazy.");
+    await row.getByRole("button", { name: "Send suggestion" }).click();
+    await visible(daniel.getByText(`Sent to ${alexName} for Dreamy`));
+    await gone(popup);
+    expect(await trigger.evaluate(button => button === document.activeElement)).toBe(true);
+
+    const followed = daniel.locator(".friends-page .is-by-you .suggestion").filter({ hasText: "In My Dreams" });
+    await visible(followed.getByRole("button", { name: "Waiting", exact: true }));
+    await followed.getByRole("button", { name: "Withdraw this suggestion" }).click();
+    await gone(followed);
+
+    await trigger.click();
+    await visible(popup);
+    await daniel.keyboard.press("Escape");
+    await gone(popup);
+  });
 });
 
 describe("Journey C: review and accept a suggestion", () => {
   test("the owner finds the suggestion on their wall, apart from their songs", async () => {
     await nav(alex, "Your wall").click();
     await visible(alex.getByRole("button", { name: "Dreamy, 2 songs · Friends · 1 suggestion to review" }));
+    // The album wears a yellow bubble with the count.
+    await visible(alex.locator(".sleeve").filter({ hasText: "Dreamy" }).locator(".badge").filter({ hasText: "1" }));
     await alex.getByRole("button", { name: /^Dreamy,/ }).click();
 
     const queue = alex.locator(".suggestions");
@@ -522,17 +586,43 @@ describe("Journey C: review and accept a suggestion", () => {
 
   test("the contributor learns it was reviewed but not how, and still sees only what the owner shared", async () => {
     await nav(daniel, /Friends/).click();
-    const followed = daniel.locator(".friends-page .suggestion").filter({ hasText: "Warm Nights" });
-    await visible(followed.getByText("Reviewed", { exact: true }));
-    await visible(followed.getByText(`For ${alexName}’s “Dreamy”`));
+    const followed = daniel.locator(".friends-page .is-by-you .suggestion").filter({ hasText: "Warm Nights" });
+    const reviewed = followed.getByRole("button", { name: "Reviewed", exact: true });
+    await visible(reviewed);
+    // Tapping the status explains it, the same way hovering does.
+    await reviewed.click();
+    await visible(daniel.getByRole("tooltip").filter({ hasText: "What they thought stays private." }));
+    await reviewed.click();
+    await gone(daniel.getByRole("tooltip").filter({ hasText: "What they thought stays private." }));
     expect(await followed.getByRole("button", { name: /Withdraw/ }).count()).toBe(0);
     const text = await daniel.locator("main").innerText();
     expect(text).not.toContain("The reverb is exactly it.");
     expect(text).not.toContain("Match");
-    await followed.getByRole("button", { name: "Open the word" }).click();
+    await followed.getByRole("button", { name: `For ${alexName}’s Dreamy` }).click();
     await visible(daniel.getByRole("heading", { name: `${alexName}’s Dreamy`, level: 1 }));
     await visible(daniel.locator(".shared-word .example"));
     expect(await daniel.locator(".shared-word .example").count()).toBe(1);
+  });
+
+  test("once the owner shows the added song, the contributor sees it was added, and only then", async () => {
+    await alex.getByRole("button", { name: "Share…" }).click();
+    const panel = shareDialog(alex);
+    const setting = panel.getByRole("checkbox", { name: "Warm Nights by LAKEY INSPIRED" });
+    await setting.check();
+    await visible(example(alex, "Warm Nights").getByText("Shared"));
+
+    await nav(daniel, /Friends/).click();
+    const followed = daniel.locator(".friends-page .is-by-you .suggestion").filter({ hasText: "Warm Nights" });
+    await visible(followed.getByRole("button", { name: "Added", exact: true }));
+    await followed.getByRole("button", { name: `For ${alexName}’s Dreamy` }).click();
+    await visible(daniel.locator(".word-page .suggestion").filter({ hasText: "Warm Nights" }).getByText("Added to Dreamy", { exact: true }));
+    await visible(daniel.getByText(`${alexName} added this song to Dreamy.`));
+    expect(await daniel.locator("main").innerText()).not.toContain("The reverb is exactly it.");
+
+    await setting.uncheck();
+    await visible(example(alex, "Warm Nights").getByText("Only you"));
+    await panel.getByRole("button", { name: "Done" }).click();
+    await gone(panel);
   });
 
   test("everything is still there after both people reload", async () => {
@@ -546,6 +636,103 @@ describe("Journey C: review and accept a suggestion", () => {
     await daniel.reload();
     await visible(daniel.getByRole("heading", { name: `${alexName}’s Dreamy`, level: 1 }));
     await visible(daniel.locator(".word-page .suggestion").filter({ hasText: "Warm Nights" }).getByText("Reviewed", { exact: true }));
+  });
+
+  test("a friend can send songs for any word or for a word, and the owner approves or denies each on the Friends page", async () => {
+    await nav(daniel, /Friends/).click();
+    const trigger = daniel.locator(".friend-card").filter({ hasText: alexName }).getByRole("button", { name: `Suggest a song to ${alexName}` });
+    const popup = daniel.getByRole("dialog", { name: `Suggest a song to ${alexName}` });
+    const sends: Array<[string, "Any word" | "Dreamy", string]> = [
+      ["The Process", "Any word", "Not sure which word, but it's you."],
+      ["Me 2 (Feat. Julian Avila)", "Any word", ""],
+      ["Days Like These", "Dreamy", "Soft at the edges."],
+      ["In My Dreams", "Dreamy", ""],
+    ];
+    for (const [title, chip, note] of sends) {
+      await trigger.click();
+      await popup.locator(".word-option").getByText(chip, { exact: true }).click();
+      expect(await popup.getByRole("radio", { name: chip }).isChecked()).toBe(true);
+      if (chip === "Any word") await visible(popup.getByText(`${alexName} decides which of their words it fits.`));
+      const row = song(popup, title);
+      await row.getByRole("button", { name: `Choose ${title}` }).click();
+      if (note) await row.getByLabel("Why this song?").fill(note);
+      await row.getByRole("button", { name: "Send suggestion" }).click();
+      await visible(daniel.getByText(chip === "Any word" ? `Sent to ${alexName}` : `Sent to ${alexName} for Dreamy`, { exact: true }));
+      await gone(popup);
+    }
+    await trigger.click();
+    await popup.locator(".word-option").getByText("Any word", { exact: true }).click();
+    await visible(song(popup, "The Process").getByText("You suggested this"));
+    await daniel.keyboard.press("Escape");
+    await gone(popup);
+    const mine = (title: string) => daniel.locator(".friends-page .is-by-you .suggestion").filter({ hasText: title });
+    await visible(mine("The Process").getByText(`For ${alexName}, any word`));
+    await visible(mine("The Process").getByRole("button", { name: "Waiting", exact: true }));
+
+    // Signing in somewhere that has not announced them yet says what arrived, once, and leads to it.
+    const elsewhere = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+    const later = await elsewhere.newPage();
+    await later.goto(target.url);
+    await later.getByLabel("Username").fill(alexName);
+    await later.getByLabel("Password").fill(password);
+    await later.getByRole("button", { name: "Sign in", exact: true }).click();
+    await visible(later.getByText("4 new song suggestions"));
+    await visible(later.locator(".sleeve").filter({ hasText: "Dreamy" }).locator(".badge").filter({ hasText: "2" }));
+    await later.locator(".toast").getByRole("button", { name: "See them" }).click();
+    await visible(later.getByRole("heading", { name: "Friends", level: 1 }));
+    await later.reload();
+    await visible(later.getByRole("heading", { name: "Friends", level: 1 }));
+    await later.waitForTimeout(1500);
+    expect(await later.getByText("new song suggestions").count()).toBe(0);
+    await elsewhere.close();
+
+    await nav(alex, /Friends/).click();
+    const toYou = alex.locator(".friends-page .is-to-you");
+    const sentToAlex = (title: string) => toYou.locator(".suggestion").filter({ hasText: title });
+    await visible(sentToAlex("The Process").getByText(danielName));
+    await visible(sentToAlex("The Process").getByText("“Not sure which word, but it's you.”"));
+    await visible(sentToAlex("Days Like These").getByText("for your Dreamy"));
+    for (const title of ["The Process", "Me 2", "Days Like These", "In My Dreams"]) {
+      await visible(sentToAlex(title).getByRole("button", { name: "New", exact: true }));
+    }
+    await visible(alex.getByRole("navigation", { name: "Main" }).locator(".badge").filter({ hasText: "4" }));
+    // The suggestion reviewed on the word page earlier shows as added, with a way back to the word.
+    await visible(sentToAlex("Warm Nights").getByRole("button", { name: "Added", exact: true }));
+    await visible(sentToAlex("Warm Nights").getByRole("button", { name: "Open Dreamy" }));
+    await snap(alex, "c4-sent-to-you");
+
+    // For any word: approve into the chosen word, or deny.
+    expect(await sentToAlex("The Process").getByLabel("Word to add it to").inputValue()).not.toBe("");
+    await sentToAlex("The Process").getByRole("button", { name: "Approve and add this song to the chosen word" }).click();
+    await visible(alex.getByText("Added to Dreamy · only you can see it until you share it"));
+    await visible(sentToAlex("The Process").getByRole("button", { name: "Added", exact: true }));
+    await sentToAlex("Me 2").getByRole("button", { name: "Deny this song" }).click();
+    await visible(sentToAlex("Me 2").getByRole("button", { name: "Denied", exact: true }));
+    // For one of your words: approve marks it a match and adds it there; deny keeps it out.
+    await sentToAlex("Days Like These").getByRole("button", { name: "Approve and add this song to Dreamy" }).click();
+    await visible(sentToAlex("Days Like These").getByRole("button", { name: "Added", exact: true }));
+    await sentToAlex("In My Dreams").getByRole("button", { name: "Deny this song for Dreamy" }).click();
+    await visible(sentToAlex("In My Dreams").getByRole("button", { name: "Denied", exact: true }));
+    await gone(alex.getByRole("navigation", { name: "Main" }).locator(".badge"));
+
+    // Daniel learns each was reviewed, never how, and none of them is shared yet.
+    await nav(daniel, "Your wall").click();
+    await nav(daniel, /Friends/).click();
+    for (const title of ["The Process", "Me 2", "Days Like These", "In My Dreams"]) {
+      await visible(mine(title).getByRole("button", { name: "Reviewed", exact: true }));
+      expect(await mine(title).getByRole("button", { name: /Withdraw/ }).count()).toBe(0);
+    }
+    const text = await daniel.locator("main").innerText();
+    expect(text).not.toContain("Denied");
+
+    // Back where the next steps expect each person: Alex on Dreamy, with both approved songs, and Daniel at its link.
+    await nav(alex, "Your wall").click();
+    await alex.getByRole("button", { name: /^Dreamy,/ }).click();
+    await visible(alex.getByRole("heading", { name: "Dreamy", exact: true, level: 1 }));
+    await visible(example(alex, "The Process").getByText("Only you"));
+    await visible(example(alex, "Days Like These").getByText("Only you"));
+    await daniel.goto(wordLink);
+    await visible(daniel.getByRole("heading", { name: `${alexName}’s Dreamy`, level: 1 }));
   });
 
   test("making the word public opens it to a signed-out stranger, who sees only the shared song", async () => {
@@ -591,7 +778,7 @@ describe("Journey C: review and accept a suggestion", () => {
     await visible(alex.getByRole("heading", { name: "Dreamy", exact: true, level: 1 }));
 
     await alex.getByRole("button", { name: "Remove word" }).click();
-    await visible(alex.getByText("Remove Dreamy, its 3 songs, and the suggestions made for it? This cannot be undone."));
+    await visible(alex.getByText("Remove Dreamy, its 5 songs, and the suggestions made for it? This cannot be undone."));
     await alex.locator(".confirm").getByRole("button", { name: "Remove word" }).click();
     await visible(alex.getByRole("heading", { name: "Choose a word" }));
   });

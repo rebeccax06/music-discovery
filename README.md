@@ -54,10 +54,17 @@ the audio. See [what is deferred](final-proj-deliverables/f4-development-plan.md
   link) and which songs are shown. The Share panel shows what others will actually
   see.
 - Friends: send, accept, decline, or cancel requests, see the words friends have
-  opened to you, and remove a friend.
-- Suggestions: suggest a song for a word you can open, follow whether it was
-  reviewed, and withdraw it until then. Owners review privately and add a match to
-  their examples as a separate step.
+  opened to you, and remove a friend. The Friends page shows your username and copies
+  a link to your wall. Requests, acceptances, and reviews made on other devices appear
+  within about ten seconds without reloading.
+- Suggestions: suggest a song for a word you can open, from the word or from the
+  friend's card on the Friends page, or send a friend a song for any word, even if they
+  have shared none. Follow whether it was reviewed or added, and withdraw it until
+  then. The Friends page lists what friends sent you apart from what you sent, and you
+  approve or deny each one there. Approving adds the song to your word, privately. A
+  new suggestion is announced once, and its word's album shows a yellow bubble with the
+  number waiting. Owners review privately
+  and add a match to their examples as a separate step.
 
 ## Run it locally
 

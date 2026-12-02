@@ -13,24 +13,37 @@ export function useFriends(sessionEnded: () => void) {
   const loaded = ref(false);
   const loadError = ref("");
   const waiting = computed(() => circle.value.received.length);
+  // A background check can overlap an action's reload. It never supersedes a reload, and lands only
+  // if no reload started after it.
+  let latest = 0;
 
-  async function load() {
-    loadError.value = "";
+  /**
+   * Reads the circle again. A quiet load is a background check: if it fails, what is on screen
+   * stays, without an error, and the next check tries again. It does not report an ended session
+   * either, which would take focus from whatever the person is doing; their next action does.
+   */
+  async function load(options: { quiet?: boolean } = {}) {
+    const turn = options.quiet ? latest : ++latest;
+    if (!options.quiet) loadError.value = "";
     try {
       const result = await api.friends.list({});
+      if (turn !== latest) return;
       if ("error" in result) {
+        if (options.quiet) return;
         if (result.error === "UNAUTHORIZED") sessionEnded();
         loadError.value = explain("loadFriends", result.error);
       } else {
         circle.value = result.circle;
         loaded.value = true;
+        loadError.value = "";
       }
     } catch {
-      loadError.value = explain("loadFriends", "NETWORK_ERROR");
+      if (turn === latest && !options.quiet) loadError.value = explain("loadFriends", "NETWORK_ERROR");
     }
   }
 
   function clear() {
+    latest++;
     circle.value = empty;
     loaded.value = false;
     loadError.value = "";

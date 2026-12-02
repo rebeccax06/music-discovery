@@ -27,6 +27,10 @@
   --mint: #e1f3e9;
   --peach: #fbe3e2;
   --vinyl: #8c6fd4;
+  --lilac: #ddd2f6;
+  --apricot: #fcebd9;
+  --sky: #e3edf9;
+  --sun: #f6c844;
 
   /* Type */
   --text-page: clamp(2rem, 5vw, 2.75rem);
@@ -669,10 +673,24 @@ button.chip:hover:enabled {
   top: 0.65rem;
   left: 0.65rem;
 }
+/* A word's album wears a yellow bubble with how many suggestions are waiting on it. */
 .cover .badge {
   position: absolute;
-  top: 0.45rem;
-  right: 0.45rem;
+  top: -0.55rem;
+  right: -0.55rem;
+  min-width: 1.6rem;
+  line-height: 1.6rem;
+  color: var(--ink);
+  background: var(--sun);
+  border: 2px solid var(--surface);
+  box-shadow: 0 2px 6px -2px rgba(40, 33, 50, 0.45);
+  font-size: var(--text-meta);
+  font-weight: 700;
+  animation: bubble-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes bubble-pop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
 }
 .badge {
   min-width: 1.4rem;
@@ -1137,7 +1155,8 @@ button.chip:hover:enabled {
 }
 
 /* Sharing */
-.share-dialog {
+.share-dialog,
+.suggest-dialog {
   width: min(40rem, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem);
   padding: 0;
@@ -1150,10 +1169,12 @@ button.chip:hover:enabled {
   scroll-padding-block: 6rem 1rem;
   text-align: left;
 }
-.share-dialog::backdrop {
+.share-dialog::backdrop,
+.suggest-dialog::backdrop {
   background: rgba(40, 33, 50, 0.48);
 }
-body:has(.share-dialog[open]) {
+body:has(.share-dialog[open]),
+body:has(.suggest-dialog[open]) {
   overflow: hidden;
 }
 .share-header {
@@ -1512,4 +1533,391 @@ body:has(.share-dialog[open]) {
 /* Leave room so the confirmation message never covers the last row of buttons. */
 main {
   padding-bottom: calc(clamp(2rem, 6vw, 4rem) + 4rem);
+}
+
+/* A suggestion that joined the word, on the word page */
+.audience.is-added {
+  padding: 0.15rem var(--space-2);
+  color: var(--ink);
+  background: var(--mint);
+  border-radius: var(--radius-pill);
+}
+
+/* Tips: an explanation that waits until someone hovers, focuses, or taps */
+.tip {
+  position: relative;
+  display: inline-flex;
+}
+.tip-bubble {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  width: max-content;
+  max-width: min(16rem, calc(100vw - 2rem));
+  padding: var(--space-2) var(--space-3);
+  color: var(--surface);
+  background: var(--ink);
+  border-radius: var(--radius-field);
+  font-size: var(--text-meta);
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+}
+.tip.is-end .tip-bubble {
+  right: 0;
+  left: auto;
+}
+.help-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: 50%;
+  font-size: var(--text-control);
+  font-weight: 600;
+}
+.help-dot:hover,
+.help-dot[aria-expanded="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/*
+ * Friends page: few words, generous space. On a wide screen, inviting people (requests, asking)
+ * is on the left and confirmed friends are on the right in a deeper purple; on a phone they stack.
+ */
+.friends-page {
+  display: grid;
+  gap: var(--space-5);
+  width: min(40rem, 100%);
+}
+.friends-head,
+.friends-invite {
+  display: grid;
+  gap: var(--space-4);
+}
+@media (min-width: 56rem) {
+  .friends-page {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "head head"
+      "invite circle"
+      "sent circle";
+    align-items: start;
+    column-gap: var(--space-6);
+    width: 100%;
+  }
+  .friends-head { grid-area: head; }
+  .friends-invite { grid-area: invite; }
+  .friends-circle { grid-area: circle; }
+  .friends-sent { grid-area: sent; }
+}
+.friends-circle {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--lilac);
+  border-radius: var(--radius-card);
+}
+.friends-circle .section-heading .count,
+.circle-empty {
+  color: var(--accent-strong);
+}
+.circle-empty {
+  font-size: var(--text-control);
+}
+.friends-circle .friend-card {
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(40, 33, 50, 0.08);
+}
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.friends-page .requests {
+  display: grid;
+  gap: var(--space-2);
+}
+.add-friend-form {
+  display: grid;
+  gap: var(--space-2);
+}
+.add-friend-form .notice {
+  margin-top: 0;
+}
+.link-row > .tip > button {
+  flex: 1;
+}
+.add-friend-meta {
+  display: grid;
+}
+.your-name,
+.sent-request {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-control);
+}
+.your-name strong {
+  color: var(--ink);
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+.sent-request .person-name {
+  color: var(--ink);
+}
+.add-friend-meta .text-button,
+.sent-for .text-button {
+  min-height: 2rem;
+}
+.friends-section {
+  display: grid;
+  gap: var(--space-3);
+}
+.friend-name a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.friend-name a::after {
+  content: " ›";
+  content: " ›" / "";
+  color: var(--muted);
+}
+.friend-name a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.sent-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.friends-page .suggestion {
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+}
+.friends-page .suggestion:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.sent-for {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+  padding-left: calc(var(--target) + var(--space-3));
+}
+.sent-status {
+  min-height: 1.75rem;
+  padding: 0.125rem var(--space-3);
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-meta);
+  white-space: nowrap;
+}
+.sent-status:hover,
+.sent-status[aria-expanded="true"] {
+  border-color: var(--control-border);
+}
+.sent-status.is-waiting {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+.sent-status.is-added {
+  color: var(--ink);
+  background: var(--mint);
+  border-color: transparent;
+}
+
+/* Suggesting from the Friends page: a small button on the card, and a popup with the picker */
+.friend-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.suggest-button {
+  min-height: 2rem;
+  padding: 0.25rem var(--space-3);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-control);
+  font-weight: 600;
+}
+.suggest-button:hover {
+  color: var(--surface);
+  background: var(--accent);
+}
+.suggest {
+  padding: 0 var(--space-4) var(--space-4);
+}
+.suggest-dialog .picker {
+  padding: 0;
+  border: 0;
+}
+/* The heading and Done stay in view while the song list scrolls. */
+.suggest-dialog .picker-head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.word-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.word-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-4);
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  font-weight: 620;
+  cursor: pointer;
+}
+.word-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.word-option.is-chosen {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.word-option:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.suggest-meaning {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--lilac);
+}
+
+/* Suggestions on the Friends page: what friends sent you is warm, what you sent is cool */
+.friends-sent {
+  gap: var(--space-3);
+}
+.inbox {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+}
+.inbox.is-to-you {
+  background: var(--apricot);
+}
+.inbox.is-by-you {
+  background: var(--sky);
+}
+.inbox-heading {
+  font-size: var(--text-body);
+  font-weight: 620;
+}
+.inbox-heading .count {
+  margin-left: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-meta);
+  font-weight: 400;
+}
+.inbox-empty {
+  color: var(--muted);
+  font-size: var(--text-control);
+}
+.inbox .suggestion {
+  border-top-color: rgba(40, 33, 50, 0.1);
+}
+.from {
+  color: var(--muted);
+  font-size: var(--text-control);
+}
+.from strong {
+  color: var(--ink);
+  font-weight: 620;
+}
+.sent-note {
+  padding-left: calc(var(--target) + var(--space-3));
+  font-size: var(--text-control);
+  font-style: italic;
+}
+.file-select {
+  min-height: 2rem;
+  padding: 0 var(--space-2);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-field);
+  font-size: var(--text-control);
+}
+/* Waiting suggestions share the album bubble's yellow everywhere. */
+.sent-status.is-new {
+  color: var(--ink);
+  background: var(--sun);
+  border-color: transparent;
+}
+.word-option.is-any {
+  background: var(--surface);
+  border-style: dashed;
+}
+
+/* Answering a suggestion where it is listed: approve is the one filled control, deny stays quiet */
+.answer {
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-1);
+}
+.approve-button,
+.deny-button {
+  min-height: 2rem;
+  padding: 0.25rem var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-control);
+  font-weight: 600;
+}
+.approve-button {
+  color: var(--surface);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+}
+.approve-button:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+.deny-button {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+}
+.deny-button:hover {
+  border-color: var(--ink);
 }

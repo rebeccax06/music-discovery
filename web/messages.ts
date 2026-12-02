@@ -77,6 +77,18 @@ const messages = {
     fallback: "Could not send your suggestion. Your pick is still here. Try again.",
   },
   loadSent: { fallback: "Could not load your suggestions. Try again." },
+  loadReceived: { fallback: "Could not load the songs friends sent you. Try again." },
+  sendToFriend: {
+    CONFLICT: "You already sent them this song. Pick another?",
+    INVALID_REQUEST: `Keep your note under ${MAX_NOTE} characters.`,
+    NOT_FOUND: "You can only send songs to friends.",
+    fallback: "Could not send your suggestion. Your pick is still here. Try again.",
+  },
+  file: {
+    CONFLICT: "This song is already in that word.",
+    NOT_FOUND: "This suggestion is gone, or that word is no longer yours.",
+    fallback: "Could not add this song. Try again.",
+  },
   loadFriends: { fallback: "Could not load your friends. Try again." },
   befriend: {
     CONFLICT: "You already asked, or you are already friends. Check your requests below.",

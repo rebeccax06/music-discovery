@@ -1,61 +1,122 @@
-import { computed, defineComponent, nextTick, onMounted, ref, type PropType } from "vue/dist/vue.esm-bundler.js";
+import { computed, defineComponent, nextTick, onMounted, ref, watch, type PropType } from "vue/dist/vue.esm-bundler.js";
 import type { Friends } from "../friends.ts";
-import { go, wordKey } from "../route.ts";
-import type { Suggestions } from "../suggestions.ts";
+import { address, go, wordKey } from "../route.ts";
+import { progress, type Suggestions } from "../suggestions.ts";
 import { notify } from "../toast.ts";
-import type { Friend, SentSuggestion } from "../types.ts";
+import type { Friend, ReceivedForWord, ReceivedSong, SentSuggestion } from "../types.ts";
+import type { Wall } from "../wall.ts";
+import SuggestDialog from "./SuggestDialog.ts";
+import Tip from "./Tip.ts";
 import TrackPlayer from "./TrackPlayer.ts";
 
 /**
  * The social side of the app in one place: who your friends are, the words they have opened to you
  * (the places you can suggest songs), requests waiting on either side, and how your suggestions went.
+ * The page says as little as it can; explanations wait in tips until someone hovers, focuses, or taps.
  */
 export default defineComponent({
-  components: { TrackPlayer },
+  components: { SuggestDialog, Tip, TrackPlayer },
   props: {
     me: { type: String, required: true },
     friends: { type: Object as PropType<Friends>, required: true },
     suggestions: { type: Object as PropType<Suggestions>, required: true },
+    wall: { type: Object as PropType<Wall>, required: true },
+    sessionExpired: Boolean,
   },
   setup(props) {
     const heading = ref<HTMLElement | null>(null);
     const username = ref("");
     const pending = ref("");
     const error = ref("");
+    // What went wrong with the add-a-friend form, shown beside it rather than at the top of the page.
+    const askError = ref("");
     const removing = ref("");
+    // The friend whose words the suggest popup is open for. Read from the circle each time, so the
+    // popup follows what the friend shares, and closes if the friendship ends.
+    const suggestingTo = ref("");
+    const suggesting = computed(() => circle.value.friends.find(friend => friend.username === suggestingTo.value) ?? null);
+    // Someone who already asked you, pointed out when you try to ask them, until their request is answered.
+    const offer = ref("");
     const circle = computed(() => props.friends.circle.value);
     const sent = computed(() => props.suggestions.sent.value);
+    const offered = computed(() => circle.value.received.some(person => person.username === offer.value) ? offer.value : "");
+    watch(username, () => { offer.value = ""; askError.value = ""; });
 
     onMounted(async () => {
       heading.value?.focus({ preventScroll: true });
-      await Promise.all([props.friends.load(), props.suggestions.loadSent()]);
+      await Promise.all([props.friends.load(), props.suggestions.loadSent(), props.suggestions.loadReceived()]);
     });
 
-    async function run(key: string, action: () => Promise<string | undefined>, done: string) {
+    async function run(key: string, action: () => Promise<string | undefined>, done: string, shown = error) {
       if (pending.value) return false;
       pending.value = key;
       error.value = "";
+      askError.value = "";
       const failure = await action();
       pending.value = "";
       if (failure) {
-        error.value = failure;
+        shown.value = failure;
         return false;
       }
       notify(done);
       return true;
     }
 
+    /** The username as the circle spells it, when this person is in it. */
+    function named(name: string) {
+      const { friends, sent, received } = circle.value;
+      return [...friends, ...sent, ...received].find(person => person.username.toLowerCase() === name.toLowerCase())?.username ?? name;
+    }
+
+    /**
+     * Says why asking `name` would not help. When they asked first, points to their request and
+     * moves to its Accept button, so there is one place to answer it. Returns whether it said anything.
+     */
+    async function explainStanding(name: string) {
+      const standing = props.friends.standing(props.me, name);
+      if (standing === "received") {
+        askError.value = "";
+        offer.value = named(name);
+        await nextTick();
+        const answer = document.querySelector<HTMLElement>(`.requests [data-person="${CSS.escape(offer.value)}"] .primary`);
+        answer?.scrollIntoView({ block: "center", behavior: "smooth" });
+        answer?.focus({ preventScroll: true });
+      } else if (standing === "friend") {
+        askError.value = `You and ${named(name)} are already friends.`;
+      } else if (standing === "sent") {
+        askError.value = `You already asked ${named(name)}.`;
+      } else {
+        return false;
+      }
+      return true;
+    }
+
     async function ask() {
       const name = username.value.trim();
+      offer.value = "";
+      askError.value = "";
       if (!name) {
-        error.value = "Type a friend’s username.";
+        askError.value = "Type a friend’s username.";
         return;
       }
       if (name.toLowerCase() === props.me.toLowerCase()) {
-        error.value = "That is your own username.";
+        askError.value = "That is your own username.";
         return;
       }
-      if (await run("ask", () => props.friends.request(name), `Friend request sent to ${name}`)) username.value = "";
+      if (await explainStanding(name)) return;
+      if (await run("ask", () => props.friends.request(name), `Friend request sent to ${named(name)}`, askError)) username.value = "";
+      // A refusal reloads the circle, which may show why: they asked first, or it already went through.
+      else await explainStanding(name);
+    }
+
+    async function copyWallLink() {
+      const link = address({ wall: props.me }).toString();
+      try {
+        await navigator.clipboard.writeText(link);
+        notify("Link to your wall copied");
+      } catch {
+        notify(link);
+      }
     }
 
     async function unfriend(friend: Friend) {
@@ -66,123 +127,318 @@ export default defineComponent({
       }
     }
 
-    function songs(count: number) {
-      return count === 0 ? "No songs shared yet" : count === 1 ? "1 song" : `${count} songs`;
-    }
+    const songs = (count: number) => count === 1 ? "1 song" : `${count} songs`;
+    const wallHref = (owner: string) => {
+      const url = address({ wall: owner });
+      return url.pathname + url.search;
+    };
 
     function wordFor(suggestion: SentSuggestion) {
       const friend = circle.value.friends.find(entry => entry.username === suggestion.to);
       return friend?.wall.words.find(word => word.association === suggestion.word) ?? null;
     }
 
+    /** A one-word status for a suggestion you sent, and the sentence that explains it on hover. */
+    function status(suggestion: SentSuggestion) {
+      const word = wordFor(suggestion);
+      const { state } = progress(suggestion, suggestion.to, word);
+      const to = suggestion.to;
+      if (state === "added") return { state, label: "Added", tip: `${to} added it to ${word!.label}.` };
+      if (state === "reviewed") return { state, label: "Reviewed", tip: `${to} listened and decided. What they thought stays private.` };
+      return { state, label: "Waiting", tip: `${to} hasn’t looked at it yet. You can withdraw it until they do.` };
+    }
+
+    /** Where a suggestion you sent was for: a friend's word, or the friend themselves. */
+    function sentFor(suggestion: SentSuggestion) {
+      const word = wordFor(suggestion);
+      if (word) return { word, label: `For ${suggestion.to}’s ${word.label}` };
+      if (props.suggestions.withoutWord.value.has(suggestion.pitch)) return { word: null, label: `For ${suggestion.to}, any word` };
+      return { word: null, label: `For ${suggestion.to}` };
+    }
+
+    /**
+     * Everything friends suggested to you, newest decisions last: suggestions for one of your words,
+     * which you review on that word, and songs for no particular word, which you place here.
+     */
+    type Incoming = { kind: "word"; entry: ReceivedForWord } | { kind: "loose"; entry: ReceivedSong };
+    const incoming = computed<Incoming[]>(() => {
+      const { forWords, withoutWord } = props.suggestions.received.value;
+      const all: Incoming[] = [
+        ...forWords.map(entry => ({ kind: "word" as const, entry })),
+        ...withoutWord.map(entry => ({ kind: "loose" as const, entry })),
+      ];
+      return all.sort((a, b) => Number(a.entry.fit !== "PENDING") - Number(b.entry.fit !== "PENDING"));
+    });
+    const myWords = computed(() => props.wall.words.value.map(word => ({ association: word.association, label: word.label })));
+    // The word chosen for each song sent for no word, by pitch; the first of your words until changed.
+    const fileTo = ref<Record<string, string>>({});
+    const targetFor = (pitch: string) => fileTo.value[pitch] ?? myWords.value[0]?.association ?? "";
+
+    /** Whether a suggested song is already among the examples of one of your words. */
+    const inWord = (association: string, item: string) =>
+      !!props.wall.words.value.find(word => word.association === association)?.examples.some(example => example.item === item);
+
+    /**
+     * A one-word status for something sent to you, and its explanation on hover. Your answers are
+     * yours alone: the sender only ever learns that it was reviewed, or sees the song if you share it.
+     */
+    function incomingStatus(item: Incoming) {
+      const { fit } = item.entry;
+      if (fit === "PENDING") {
+        return { state: "new", label: "New", tip: "Approve adds it to your word, kept private until you share it. Only you see whether you approved or denied it." };
+      }
+      if (item.kind === "loose") {
+        return fit === "MATCH"
+          ? { state: "added", label: "Added", tip: "You approved it into one of your words." }
+          : { state: "reviewed", label: "Denied", tip: "Only you can see that you denied it." };
+      }
+      const { label } = item.entry;
+      if (fit === "MATCH" && inWord(item.entry.word, item.entry.item)) return { state: "added", label: "Added", tip: `It’s in your ${label}.` };
+      if (fit === "MATCH") return { state: "reviewed", label: "Match", tip: `You marked it a match. Add it to keep it in ${label}.` };
+      if (fit === "PARTIAL") return { state: "reviewed", label: "Partial", tip: `You marked it a partial match for ${label}. Only you can see that.` };
+      return { state: "reviewed", label: "Denied", tip: "Only you can see that you denied it." };
+    }
+
+    const added = (label: string) => `Added to ${label} · only you can see it until you share it`;
+    const denied = "Denied · only you can see that";
+
+    /**
+     * Approving a suggestion for one of your words marks it a match and adds it to that word, the
+     * two steps the word page offers separately. If adding fails, the match is kept and "Add" retries.
+     */
+    async function approveForWord(entry: ReceivedForWord) {
+      await run(entry.pitch, async () => {
+        if (entry.fit !== "MATCH") {
+          const failure = await props.wall.review(entry.pitch, "MATCH", "");
+          if (failure) return failure;
+        }
+        return props.wall.promote(entry.pitch, [], "");
+      }, added(entry.label));
+      await props.suggestions.loadReceived();
+    }
+    async function denyForWord(entry: ReceivedForWord) {
+      await run(entry.pitch, () => props.wall.review(entry.pitch, "MISS", ""), denied);
+      await props.suggestions.loadReceived();
+    }
+
+    /** Approving a song sent for any word adds it to the word you pick. */
+    async function approveSong(song: ReceivedSong) {
+      const association = targetFor(song.pitch);
+      const label = myWords.value.find(word => word.association === association)?.label ?? "your word";
+      if (await run(song.pitch, () => props.suggestions.file(song.pitch, association), added(label))) {
+        await props.wall.load({ quiet: true });
+      }
+    }
+    const denySong = (song: ReceivedSong) => run(song.pitch, () => props.suggestions.pass(song.pitch), denied);
+    const openOwnWord = (label: string) => go({ word: wordKey(label) });
+
+    async function closeSuggest() {
+      const owner = suggestingTo.value;
+      suggestingTo.value = "";
+      await nextTick();
+      document.querySelector<HTMLElement>(`.friend-card[data-friend="${CSS.escape(owner)}"] .suggest-button`)?.focus();
+    }
+
     const openWord = (owner: string, label: string) => go({ wall: owner, word: wordKey(label) });
     const withdraw = (suggestion: SentSuggestion) =>
       run(suggestion.pitch, () => props.suggestions.withdraw(suggestion.pitch), "Suggestion withdrawn");
 
-    return { heading, username, pending, error, removing, circle, sent, ask, run, unfriend, songs, wordFor, openWord, withdraw, go };
+    return {
+      heading, username, pending, error, askError, removing, offered, circle, sent, suggestingTo, suggesting,
+      incoming, myWords, fileTo, targetFor,
+      ask, copyWallLink, closeSuggest, run, unfriend, songs, wallHref, wordFor, status, sentFor, incomingStatus,
+      approveForWord, denyForWord, approveSong, denySong, inWord, openOwnWord, openWord, withdraw, go,
+    };
   },
   template: `
     <section class="friends-page">
-      <h1 ref="heading" tabindex="-1">Friends</h1>
-      <p class="lead">Friends can open the words you share with friends, and you can open theirs. Suggest a song when you hear one that fits.</p>
-      <p v-if="friends.loadError.value" class="error" role="alert">{{ friends.loadError.value }}</p>
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
-
-      <section v-if="circle.received.length" class="record-section requests" aria-labelledby="received-heading">
-        <h2 id="received-heading" class="section-heading">Asking to be your friend</h2>
-        <ul class="people">
-          <li v-for="person in circle.received" :key="person.username" class="person">
-            <span class="person-name">{{ person.username }}</span>
-            <div class="form-actions">
-              <button class="primary" type="button" :disabled="!!pending"
-                @click="run(person.username, () => friends.accept(person.username), 'You and ' + person.username + ' are now friends')">
-                Accept<span class="visually-hidden"> {{ person.username }}</span>
-              </button>
-              <button class="action" type="button" :disabled="!!pending"
-                @click="run(person.username, () => friends.decline(person.username), 'Request declined')">
-                Decline<span class="visually-hidden"> {{ person.username }}</span>
-              </button>
-            </div>
-          </li>
-        </ul>
-      </section>
-
-      <section class="record-section" aria-labelledby="circle-heading">
-        <div class="section-head">
-          <h2 id="circle-heading" class="section-heading">Your friends</h2>
+      <div class="friends-head">
+        <div class="page-head">
+          <h1 ref="heading" tabindex="-1">Friends</h1>
+          <Tip text="Friends can open the words you share with friends, and you can open theirs. Add someone by their username, then suggest songs for their words." v-slot="tip">
+            <button class="help-dot" type="button" aria-label="About friends" :aria-describedby="tip.describedby"
+              :aria-expanded="tip.shown" @click="tip.toggle"><span aria-hidden="true">?</span></button>
+          </Tip>
         </div>
+        <p v-if="friends.loadError.value" class="error" role="alert">{{ friends.loadError.value }}</p>
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
+      </div>
+
+      <!-- Inviting people, on the left: requests waiting on you, then asking someone yourself. -->
+      <div class="friends-invite">
+        <section v-if="circle.received.length" class="requests" aria-labelledby="received-heading">
+          <h2 id="received-heading" class="section-heading">Friend requests</h2>
+          <ul class="people">
+            <li v-for="person in circle.received" :key="person.username" class="person" :data-person="person.username">
+              <span class="person-name">{{ person.username }}</span>
+              <div class="form-actions">
+                <button class="primary" type="button" :disabled="!!pending"
+                  @click="run(person.username, () => friends.accept(person.username), 'You and ' + person.username + ' are now friends')">
+                  Accept<span class="visually-hidden"> {{ person.username }}</span>
+                </button>
+                <button class="action" type="button" :disabled="!!pending"
+                  @click="run(person.username, () => friends.decline(person.username), 'Request declined')">
+                  Decline<span class="visually-hidden"> {{ person.username }}</span>
+                </button>
+              </div>
+            </li>
+          </ul>
+        </section>
+
         <form class="add-friend-form" @submit.prevent="ask" :aria-busy="pending === 'ask'">
-          <div class="field">
-            <label for="friend-username">Add a friend by username</label>
-            <div class="link-row">
-              <input id="friend-username" v-model="username" autocomplete="off" autocapitalize="none" spellcheck="false" :readonly="pending === 'ask'">
-              <button class="primary" :disabled="!!pending">{{ pending === 'ask' ? 'Sending…' : 'Send request' }}</button>
-            </div>
-            <p class="field-hint">They’ll see your request here and can accept or decline it.</p>
+          <label for="friend-username" class="visually-hidden">Add a friend by username</label>
+          <div class="link-row">
+            <input id="friend-username" v-model="username" placeholder="Add a friend by username" autocomplete="off" autocapitalize="none" spellcheck="false"
+              :readonly="pending === 'ask'" aria-describedby="friend-username-error" :aria-invalid="askError ? 'true' : undefined">
+            <Tip text="They’ll see your request on their Friends page and can accept or decline it." align="end" v-slot="tip">
+              <button class="primary" :disabled="!!pending" :aria-describedby="tip.describedby">{{ pending === 'ask' ? 'Sending…' : 'Send request' }}</button>
+            </Tip>
+          </div>
+          <p v-if="askError" id="friend-username-error" class="error" role="alert">{{ askError }}</p>
+          <p v-if="offered" class="notice" role="status">{{ offered }} already asked you. Answer their request above.</p>
+          <div class="add-friend-meta">
+            <p class="your-name">
+              <span>Your username: <strong>{{ me }}</strong></span>
+              <Tip text="Copies a link to your wall. Friends who open it can add you." v-slot="tip">
+                <button class="text-button" type="button" :aria-describedby="tip.describedby" @click="copyWallLink">Copy link<span class="visually-hidden"> to your wall</span></button>
+              </Tip>
+            </p>
+            <p v-for="person in circle.sent" :key="person.username" class="sent-request">
+              <span><span class="person-name">{{ person.username }}</span> <span class="meta">· request sent</span></span>
+              <button class="text-button is-quiet" type="button" :disabled="!!pending"
+                @click="run(person.username, () => friends.cancel(person.username), 'Request cancelled')">
+                Cancel<span class="visually-hidden"> request to {{ person.username }}</span>
+              </button>
+            </p>
           </div>
         </form>
-        <ul v-if="circle.sent.length" class="people is-quiet" aria-label="Requests you sent">
-          <li v-for="person in circle.sent" :key="person.username" class="person">
-            <span class="person-name">{{ person.username }}</span>
-            <span class="meta">Waiting for them to accept</span>
-            <button class="text-button" type="button" :disabled="!!pending"
-              @click="run(person.username, () => friends.cancel(person.username), 'Request cancelled')">
-              Cancel<span class="visually-hidden"> request to {{ person.username }}</span>
-            </button>
-          </li>
-        </ul>
+      </div>
 
-        <p v-if="friends.loaded.value && !circle.friends.length" class="meta">No friends yet. Ask someone by their username, or open their wall and add them there.</p>
+      <!-- Confirmed friends, on the right in their own shade. -->
+      <section class="friends-circle" aria-labelledby="circle-heading">
+        <h2 id="circle-heading" class="section-heading">Your friends<span v-if="circle.friends.length" class="count">{{ circle.friends.length }}</span></h2>
+        <p v-if="friends.loaded.value && !circle.friends.length" class="circle-empty">No friends yet.</p>
         <ul v-else class="friend-cards">
-          <li v-for="friend in circle.friends" :key="friend.username" class="friend-card">
+          <li v-for="friend in circle.friends" :key="friend.username" class="friend-card" :data-friend="friend.username">
             <div class="friend-head">
-              <h3 class="friend-name">{{ friend.username }}</h3>
-              <button class="text-button" type="button" @click="go({ wall: friend.username })">Open {{ friend.username }}’s wall</button>
+              <h3 class="friend-name">
+                <a :href="wallHref(friend.username)" @click.prevent="go({ wall: friend.username })">{{ friend.username }}<span class="visually-hidden">’s wall</span></a>
+              </h3>
+              <div class="friend-actions">
+                <button class="suggest-button" type="button" @click="suggestingTo = friend.username">
+                  <span aria-hidden="true">+</span> Suggest<span class="visually-hidden"> a song to {{ friend.username }}</span>
+                </button>
+                <button v-if="removing !== friend.username" class="text-button is-quiet" type="button" @click="removing = friend.username">
+                  Remove<span class="visually-hidden"> {{ friend.username }} as a friend</span>
+                </button>
+              </div>
             </div>
-            <p v-if="!friend.wall.words.length" class="meta">{{ friend.username }} hasn’t shared any words with friends yet.</p>
+            <p v-if="!friend.wall.words.length" class="meta">No shared words yet</p>
             <ul v-else class="friend-words" :aria-label="friend.username + '’s words'">
               <li v-for="word in friend.wall.words" :key="word.association">
                 <button class="friend-word" type="button" @click="openWord(friend.username, word.label)">
                   <span class="friend-word-label">{{ word.label }}</span>
-                  <span class="meta">{{ songs(word.examples.length) }} · {{ word.visibility === 'LIMITED' ? 'Friends' : 'Public' }}</span>
+                  <span class="meta">{{ songs(word.examples.length) }}</span>
                 </button>
               </li>
             </ul>
             <div v-if="removing === friend.username" class="confirm is-start" role="group" :aria-label="'Remove ' + friend.username + '?'">
-              <p>Remove {{ friend.username }} as a friend? You’ll both stop seeing each other’s words for friends. Suggestions already sent are kept.</p>
+              <p>Remove {{ friend.username }}? You’ll stop seeing each other’s friends-only words.</p>
               <div class="form-actions">
                 <button class="primary danger" type="button" :disabled="!!pending" @click="unfriend(friend)">Remove friend</button>
                 <button class="action" type="button" :disabled="!!pending" @click="removing = ''">Keep</button>
               </div>
             </div>
-            <button v-else class="text-button is-quiet" type="button" @click="removing = friend.username">
-              Remove<span class="visually-hidden"> {{ friend.username }} as a friend</span>
-            </button>
           </li>
         </ul>
       </section>
 
-      <section class="record-section" aria-labelledby="sent-heading">
-        <h2 id="sent-heading" class="section-heading">Songs you suggested</h2>
-        <p v-if="suggestions.sentError.value" class="error" role="alert">{{ suggestions.sentError.value }}</p>
-        <p v-if="!sent.length" class="meta">When you suggest a song for a friend’s word, you can follow it here. Reviews stay private to the word’s owner.</p>
-        <ul v-else class="examples">
-          <li v-for="suggestion in sent" :key="suggestion.pitch" class="suggestion">
-            <p class="section-label">
-              For {{ suggestion.to }}<template v-if="wordFor(suggestion)">’s “{{ wordFor(suggestion).label }}”</template>
-            </p>
-            <TrackPlayer :track="suggestion.item">
-              <span class="audience">{{ suggestion.reviewed ? 'Reviewed' : 'Waiting for ' + suggestion.to }}</span>
-            </TrackPlayer>
-            <p v-if="suggestion.note" class="note">“{{ suggestion.note }}”</p>
-            <div class="card-actions">
-              <button v-if="wordFor(suggestion)" class="text-button" type="button" @click="openWord(suggestion.to, wordFor(suggestion).label)">Open the word</button>
-              <button v-if="!suggestion.reviewed" class="text-button" type="button" :disabled="!!pending" @click="withdraw(suggestion)">
-                Withdraw<span class="visually-hidden"> this suggestion</span>
-              </button>
-            </div>
-          </li>
-        </ul>
+      <SuggestDialog v-if="suggesting" :friend="suggesting" :suggestions="suggestions" :session-expired="sessionExpired" @close="closeSuggest" />
+
+      <section class="friends-section friends-sent" aria-labelledby="sent-heading">
+        <h2 id="sent-heading" class="section-heading">Suggestions</h2>
+
+        <!-- What friends sent you, in a warm color. -->
+        <section class="inbox is-to-you" aria-labelledby="to-you-heading">
+          <h3 id="to-you-heading" class="inbox-heading">Sent to you<span v-if="incoming.length" class="count">{{ incoming.length }}</span></h3>
+          <p v-if="suggestions.receivedError.value" class="error" role="alert">{{ suggestions.receivedError.value }}</p>
+          <p v-if="!incoming.length" class="inbox-empty">Songs friends send you show up here.</p>
+          <ul v-else class="sent-list">
+            <li v-for="item in incoming" :key="item.entry.pitch" class="suggestion">
+              <TrackPlayer :track="item.entry.item">
+                <Tip :text="incomingStatus(item).tip" align="end" v-slot="tip">
+                  <button class="sent-status" :class="'is-' + incomingStatus(item).state" type="button"
+                    :aria-describedby="tip.describedby" :aria-expanded="tip.shown" @click="tip.toggle">{{ incomingStatus(item).label }}</button>
+                </Tip>
+              </TrackPlayer>
+              <div class="sent-for">
+                <span class="from">From <strong>{{ item.entry.from }}</strong><template v-if="item.kind === 'word'"> · for your {{ item.entry.label }}</template></span>
+              </div>
+              <p v-if="item.entry.note" class="sent-note">“{{ item.entry.note }}”</p>
+              <div class="sent-for answer">
+                <template v-if="item.kind === 'word'">
+                  <template v-if="item.entry.fit === 'PENDING'">
+                    <button class="approve-button" type="button" :disabled="!!pending" @click="approveForWord(item.entry)">
+                      Approve<span class="visually-hidden"> and add this song to {{ item.entry.label }}</span>
+                    </button>
+                    <button class="deny-button" type="button" :disabled="!!pending" @click="denyForWord(item.entry)">
+                      Deny<span class="visually-hidden"> this song for {{ item.entry.label }}</span>
+                    </button>
+                  </template>
+                  <button v-else-if="item.entry.fit === 'MATCH' && !inWord(item.entry.word, item.entry.item)" class="approve-button" type="button"
+                    :disabled="!!pending" @click="approveForWord(item.entry)">
+                    Add to {{ item.entry.label }}
+                  </button>
+                  <button class="text-button is-quiet" type="button" @click="openOwnWord(item.entry.label)">
+                    Open {{ item.entry.label }}
+                  </button>
+                </template>
+                <template v-else-if="item.entry.fit === 'PENDING'">
+                  <template v-if="myWords.length">
+                    <label class="visually-hidden" :for="'file-' + item.entry.pitch">Word to add it to</label>
+                    <select :id="'file-' + item.entry.pitch" class="file-select" :value="targetFor(item.entry.pitch)" :disabled="!!pending"
+                      @change="fileTo[item.entry.pitch] = $event.target.value">
+                      <option v-for="word in myWords" :key="word.association" :value="word.association">{{ word.label }}</option>
+                    </select>
+                    <button class="approve-button" type="button" :disabled="!!pending" @click="approveSong(item.entry)">
+                      Approve<span class="visually-hidden"> and add this song to the chosen word</span>
+                    </button>
+                  </template>
+                  <span v-else class="meta">Make a word to approve it into.</span>
+                  <button class="deny-button" type="button" :disabled="!!pending" @click="denySong(item.entry)">
+                    Deny<span class="visually-hidden"> this song</span>
+                  </button>
+                </template>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <!-- What you sent, in a cool color. -->
+        <section class="inbox is-by-you" aria-labelledby="by-you-heading">
+          <h3 id="by-you-heading" class="inbox-heading">Sent by you<span v-if="sent.length" class="count">{{ sent.length }}</span></h3>
+          <p v-if="suggestions.sentError.value" class="error" role="alert">{{ suggestions.sentError.value }}</p>
+          <p v-if="!sent.length" class="inbox-empty">Songs you suggest to friends show up here.</p>
+          <ul v-else class="sent-list">
+            <li v-for="suggestion in sent" :key="suggestion.pitch" class="suggestion">
+              <TrackPlayer :track="suggestion.item">
+                <Tip :text="status(suggestion).tip" align="end" v-slot="tip">
+                  <button class="sent-status" :class="'is-' + status(suggestion).state" type="button"
+                    :aria-describedby="tip.describedby" :aria-expanded="tip.shown" @click="tip.toggle">{{ status(suggestion).label }}</button>
+                </Tip>
+              </TrackPlayer>
+              <div class="sent-for">
+                <button v-if="sentFor(suggestion).word" class="text-button" type="button" @click="openWord(suggestion.to, sentFor(suggestion).word.label)">
+                  {{ sentFor(suggestion).label }}
+                </button>
+                <span v-else class="from">{{ sentFor(suggestion).label }}</span>
+                <button v-if="!suggestion.reviewed" class="text-button is-quiet" type="button" :disabled="!!pending" @click="withdraw(suggestion)">
+                  Withdraw<span class="visually-hidden"> this suggestion</span>
+                </button>
+              </div>
+            </li>
+          </ul>
+        </section>
       </section>
     </section>
   `,

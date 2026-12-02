@@ -3,7 +3,7 @@ import type { AccountActions } from "../account.ts";
 import type { Friends } from "../friends.ts";
 import type { Visited } from "../publicWall.ts";
 import { go, route, wordKey } from "../route.ts";
-import type { Suggestions } from "../suggestions.ts";
+import { progress, type Suggestions } from "../suggestions.ts";
 import { notify } from "../toast.ts";
 import type { Account, PublicWord, SentSuggestion } from "../types.ts";
 import AccountAccess from "./AccountAccess.ts";
@@ -66,7 +66,7 @@ const PublicWordPage = defineComponent({
       else notify("Suggestion withdrawn");
     }
 
-    return { heading, root, suggesting, withdrawing, error, sent, taken, reveal, send, withdraw };
+    return { heading, root, suggesting, withdrawing, error, sent, taken, reveal, send, withdraw, progress };
   },
   mounted() {
     (this.$refs.heading as HTMLElement | undefined)?.focus({ preventScroll: true });
@@ -104,10 +104,11 @@ const PublicWordPage = defineComponent({
             <ul class="examples">
               <li v-for="suggestion in sent" :key="suggestion.pitch" class="suggestion">
                 <TrackPlayer :track="suggestion.item">
-                  <span class="audience">{{ suggestion.reviewed ? 'Reviewed' : 'Waiting for ' + owner }}</span>
+                  <span class="audience" :class="{ 'is-added': progress(suggestion, owner, word).added }">{{ progress(suggestion, owner, word).label }}</span>
                 </TrackPlayer>
                 <p v-if="suggestion.note" class="note">“{{ suggestion.note }}”</p>
-                <p v-if="suggestion.reviewed" class="meta">{{ owner }}’s review is private. If the song joins their shared songs, you’ll see it above.</p>
+                <p v-if="progress(suggestion, owner, word).added" class="meta">{{ owner }} added this song to {{ word.label }}. It’s with their songs above.</p>
+                <p v-else-if="suggestion.reviewed" class="meta">{{ owner }}’s review is private. If the song joins their shared songs, you’ll see it above.</p>
                 <div v-else class="card-actions">
                   <button class="text-button" type="button" :disabled="!!withdrawing" @click="withdraw(suggestion)">
                     {{ withdrawing === suggestion.pitch ? 'Withdrawing…' : 'Withdraw' }}<span class="visually-hidden"> this suggestion</span>

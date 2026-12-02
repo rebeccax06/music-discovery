@@ -198,7 +198,8 @@ for the owner). Making friendship a property of the wall rather than of two peop
 **Interface.** A Friends page holds the social side in one place: requests waiting,
 friends with the words each has opened to you, and the songs you suggested with
 whether each was reviewed. A visited wall shows where you stand with its owner and the
-one next step. Signing in on someone's wall keeps you there.
+one next step. Signing in on someone's wall keeps you there. What friends do from their
+own devices now appears without leaving the page ([D15](#d15-friends-see-each-other-act-without-reloading)).
 
 **Checked by.** `tests/concepts/Friending.test.ts` (principle, every refusal, an
 accept racing a cancel, two people asking each other at once). `friends.test.ts` over
@@ -343,6 +344,206 @@ settings.
 Journey A checks keyboard and touch access, the sharing preview, and session
 recovery inside the dialog. Journey B checks that a friend can read the shared
 listening note while private notes stay hidden.
+
+## D15. Friends see each other act without reloading
+
+**Difficulty.** The November 23 mentor meeting asked us to finish adding friends before
+the beta, and the user study's second task has a participant send a request that the
+facilitator accepts on another device. The circle was read again only when a tab came
+back into view, so the participant would keep reading "Waiting for them to accept"
+after it had been accepted. Three smaller gaps showed when we walked the journey with
+two accounts. Nothing on the Friends page told a person their own username, which is
+what a friend needs to add them. "Reviewed" looked the same whether the song had joined
+the word or been turned down. Asking someone who had already asked you showed an error
+pointing "below" when their request was above.
+
+**Decision.**
+- **A background check every ten seconds** while a signed-in tab is in view reads the
+  circle, and on the Friends page the sent suggestions too. When friendship with the
+  owner of a visited wall begins or ends, the wall is read again, so the friends' words
+  appear or disappear in place. A background check that fails leaves the screen as it
+  was. It never reports an ended session, which would take focus from what the person is
+  doing; their next action reports it the usual way
+  ([D11](#d11-recovering-from-an-ended-session-keeps-the-persons-place)). A check never
+  replaces a reload that an action started after it.
+- **"Added to Dreamy"** replaces "Reviewed" when the suggested song is among the
+  examples the owner shows this person. They could already see the song there, so this
+  reveals nothing the review kept private. A song added but kept private still reads as
+  reviewed ([D6](#d6-a-suggestion-never-reveals-a-private-example)).
+- **The Friends page shows your username** and copies a link to your wall. A signed-in
+  visitor to that link is offered "Add … as a friend".
+- **Asking someone who already asked you** points to their request and moves focus to
+  its Accept button, so there is one place to answer it. Asking a friend, or someone
+  you already asked, says so beside the field instead of at the top of the page.
+
+**Rejected.** A push channel (server-sent events or a WebSocket). The sync engine has no
+subscriptions, so the server would need a second path that every friends action
+notifies. Its benefit at this scale is seconds. A second Accept button in the notice,
+which gave screen-reader users two identically named controls.
+
+**Checked by.** Journey B: asking someone who asked first offers exactly one Accept and
+focuses it. A visitor who followed a friends' word's link and asked to be friends sees
+that word open in place once the owner accepts, without reloading. The Friends page
+names the visitor's username and explains asking an existing friend. Journey C: once the
+owner shows an added suggestion, the contributor reads "Added to Dreamy" on the Friends
+page and on the word. After the owner hides the song again, the reload check reads
+"Reviewed". The new status pair, ink on mint, is in `bun scripts/contrast.ts` (13.44:1).
+The first run of the new Journey B check failed because it looked for the word on the
+wall, when the word had already opened: the address named it.
+
+## D16. The Friends page says little and explains on hover
+
+**Difficulty.** Walking the Friends page as a newcomer, the team found it wordy: a lead
+paragraph, a hint under the field, a sentence about your username, "Open daniel's
+wall" beside every name, the audience on every word, and a dashed card per suggestion
+with a label, a note, and two links. The purple box for incoming requests was the one
+part that read at a glance.
+
+**Decision.** Keep the purple request box and give everything else the same weight.
+- **Two sides.** On a wide screen, inviting people (requests waiting on you, asking
+  someone, requests you sent) is on the left. Confirmed friends are on the right, on a
+  deeper purple (`--lilac`) than the request box, so accepting someone visibly moves them
+  across. On a phone the friends panel stacks between the two.
+- **Explanations move into tips** that appear on hover or keyboard focus and on a tap:
+  a "?" beside the heading, the Send request and Copy link buttons, and each
+  suggestion's status. One `Tip` component does this the way the word page's help
+  button already did. Escape or a press elsewhere closes it.
+- **One short line per thing.** The field's label becomes its placeholder (the label is
+  still there for screen readers), your username is one line, and a sent request reads
+  "sam · request sent".
+- **A friend is a name and their words.** The name opens their wall. Each word shows its
+  song count only.
+- **A suggestion is a song row** with a one-word status (Waiting, Reviewed, Added) and
+  one link to the word it was for. The note stays on the word page.
+
+**Rejected.** Hiding Remove behind a menu: it is already quiet text, and a menu adds a
+step. Dropping the purple box in favour of a list: it is the clearest thing on the page.
+
+**Checked by.** Journey B checks that the page has no instruction paragraph and that
+the heading's tip appears on hover and goes away after. Journey C checks that tapping
+a status explains it and tapping again hides it. The waiting status, dark violet on pale
+violet, is in `bun scripts/contrast.ts` (6.92:1), and so is text on the friends
+panel: ink at 10.80:1 and dark violet at 5.63:1. Grey text would fall to 4.05:1 there,
+so the panel uses none.
+
+## D17. Suggest a song from a friend's card
+
+**Difficulty.** The Friends page listed a friend's words, but suggesting a song meant
+opening one, finding "Suggest a song" lower on the word page, and coming back. The page
+that gathers your friends was not where you could act for them.
+
+**Decision.** Each friend gets a small **Suggest** button on their card (at first only
+friends who had shared words; see [D18](#d18-a-song-for-any-word-and-suggestions-in-both-directions)). It opens a popup, not a new page. The popup's heading and Done stay at the top.
+Below them are one chip per word (the first is chosen), a line saying what the chosen
+word means to the friend (their description, or the draft from what they shared), and
+the same song picker the word page uses. Songs already on the word, and songs you
+already suggested for it, are marked and cannot be chosen. A song kept private is not
+marked, as on the word page ([D6](#d6-a-suggestion-never-reveals-a-private-example)).
+Sending closes the popup, confirms in a toast, returns focus to Suggest, and lists the
+song under "Your suggestions" as Waiting. Escape or Done closes it without sending. If
+the session ends, the popup steps aside for signing in and comes back as it was, like
+the Share dialog. The Friends page and the word page call the same send.
+
+**Rejected.** Opening the picker inside the card: the right-hand column is narrow, and a
+14-song list would push the other friends off screen. Asking for the word after the
+song: the word decides which songs are taken, and what the word means guides the choice.
+
+**Checked by.** Journey B sends a suggestion from the popup and withdraws it from the
+Friends page. It also checks the meaning line, the taken marks, focus returning to
+Suggest, and Escape. Switching words with the arrow keys keeps focus on the chips,
+and the heading stays in view while the list scrolls.
+
+## D18. A song for any word, and suggestions in both directions
+
+**Difficulty.** A suggestion needed a word the sender could see, so a friend who had
+shared nothing could not be sent a song at all. The Friends page also showed only what
+you had sent. What friends sent you was spread across your words' pages, so the page
+about friends told half the story.
+
+**Decision.**
+- **Any word.** The suggest popup offers "Any word" beside a friend's words, and a
+  friend with no shared words gets only that. The song goes to the friend for no
+  particular word. Pitching's target is opaque, so the application uses the friend's own
+  identity as the target ([Suggestions: Sending to a friend](compositions/Suggestions.md#sending-to-a-friend)).
+  Only friends may send one, and anyone else gets the same answer as a username nobody
+  has.
+- **The owner places it.** A song sent for any word waits on the recipient's Friends
+  page. **Approve** adds it to the word they pick, as a private example, in one step that
+  also marks it reviewed. **Deny** is an ordinary private review as a miss.
+- **Both directions, two colors.** "Suggestions" has two panels. **Sent to you**, warm
+  apricot, lists everything friends sent you. **Sent by you**, cool blue, is the list
+  from before, where a song for any word reads "For maya, any word". Both stay apart
+  from the purples used for requests and friends.
+- **Answer where it is listed.** Every suggestion sent to you has **Approve** and
+  **Deny** on the Friends page. For one of your words, Approve does the word page's two
+  steps at once: it marks a match and adds the song to that word, private until you share
+  it. If adding fails, the match is kept and the row offers "Add to Dreamy". Deny saves a
+  miss. The word page keeps the fuller review, with partial matches and a private note,
+  and each row links to it. The nav badge counts every suggestion still waiting for an
+  answer, plus friend requests. The sender only ever sees "Reviewed", or the song itself
+  once it is shared.
+- **Nothing becomes an orphan by mistake.** The repair after each pitch and the startup
+  sweep both cleared any target that was not a word. They now leave targets that are
+  people alone. Without that, every song for any word would have been deleted the
+  moment it was sent.
+
+**Rejected.** Making the sender type a word for the recipient. It adds a step, and it
+cannot route to a private word without revealing whether that word exists. A new
+concept for person-to-person recommendations: Pitching already says what is needed
+(a proposal, a private judgment, withdrawal until judged) and is target-agnostic.
+
+**Checked by.** `suggestions.test.ts`: only friends can send one, and a stranger, an
+unknown username, and oneself get the same answer. A repeat is refused. The song
+survives the repair, the startup sweep, and the end of the friendship. The received
+list holds both kinds and nobody else's. Filing works only for the recipient, only for
+a song sent for any word, and only into their own word, and filing twice adds once.
+Passing is a miss. The privacy sweep covers the three new routes and a new marker in a
+song's note. Journey C sends two songs for any word, adds one to Dreamy and passes the
+other, checks the badge, and checks that the sender sees "Reviewed" and never
+"Passed". Contrast for both new panels is in `bun scripts/contrast.ts` (all at least
+4.92:1). Two new planted bugs each remove one cleanup guard, and the tests catch both
+([mutations](verification/mutations.md), 15 of 15). Journey C has the owner approve one
+and deny one of each kind on the Friends page, and checks the badge falls to zero.
+
+**A failure along the way.** The mutation check was run while `bun run dev` was watching
+the code against a local demo database. Each planted bug restarted that server, and its
+startup sweep ran with the bug in place, clearing every song and one suggestion in the
+demo database. No other database was touched. The mutation script now refuses to start
+while a watching dev server is running.
+
+## D19. A new suggestion is announced, and its word's album shows the count
+
+**Difficulty.** A suggestion arrived silently. The album on your wall had a small
+purple count that matched every other badge, and it changed only when you left the page
+and came back. Nothing said that someone had just sent you a song.
+
+**Decision.**
+- **A yellow bubble on the album.** Each word's cover carries a yellow bubble at its
+  corner with the number of suggestions waiting on that word. It pops in when it
+  appears, unless reduced motion is set. Yellow now means "a suggestion is waiting for
+  you" everywhere: the "New" status on the Friends page uses it too. The sleeve's
+  accessible name already said "1 suggestion to review" and still does.
+- **Announced once.** When a suggestion arrives, a notice says who sent what for which
+  word ("daniel suggested a song for Hype"), with **Review** to open the word. Several
+  at once read "4 new song suggestions", with **See them** to open the Friends page. A
+  song for any word reads "maya sent you a song". Which suggestions have been announced
+  is remembered in the browser, per person. A suggestion that came while you were away
+  is announced when you return, and nothing is announced twice.
+- **Live.** The 10-second background check already read what was sent to you. When the
+  set of suggestions waiting on your words changes, the wall is read again, so the
+  bubbles change in place.
+
+**Rejected.** Push or email notifications: they need a service the course platform does
+not provide, and they reach people outside the app. Counting reviewed suggestions in the
+bubble: the bubble asks for attention, so it counts only what needs an answer.
+
+**Checked by.** Journey C: the owner's first look at the wall shows the yellow 1 on
+Dreamy. A second browser that had announced nothing signs in, is told "4 new song
+suggestions", sees a yellow 2 on Dreamy, follows "See them" to the Friends page, and
+after a reload is told nothing again. A scripted browser check: a suggestion made while
+the owner looks at the wall shows the notice and the bubble within 10 seconds without a
+reload, and **Review** opens the word with the suggestion in its list. Contrast of the
+count on yellow is 9.80:1.
 
 ## How generated code was checked
 
