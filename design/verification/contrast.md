@@ -14,6 +14,7 @@
 | Muted text on songs you sent | `--muted` | `--sky` | 4.92 | 4.5 | pass |
 | Links on songs you sent | `--accent` | `--sky` | 5.18 | 4.5 | pass |
 | Count of suggestions waiting, on its yellow bubble | `--ink` | `--sun` | 9.80 | 4.5 | pass |
+| A refused username, under the field | `--error` | `--peach` | 7.95 | 4.5 | pass |
 | Muted text on a counterexample | `--muted` | `--peach` | 4.76 | 4.5 | pass |
 | Muted text on a selected song or notice | `--muted` | `--accent-soft` | 4.98 | 4.5 | pass |
 | Links and text buttons | `--accent` | `--canvas` | 5.79 | 4.5 | pass |

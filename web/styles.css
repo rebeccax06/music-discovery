@@ -1396,6 +1396,38 @@ body:has(.suggest-dialog[open]) {
 }
 
 /* Friends */
+/* An empty list reads as a dashed placeholder (Rebecca's empty state). */
+.friends-empty {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4) clamp(1rem, 3vw, 1.5rem);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-card);
+}
+/* A refused username is marked on the field, and the reason sits under it in a small bubble. */
+.add-friend-form input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.friend-field-error {
+  position: relative;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-field);
+  background: var(--peach);
+  color: var(--error);
+  font-size: var(--text-control);
+}
+.friend-field-error::before {
+  position: absolute;
+  inset-block-start: -0.25rem;
+  inset-inline-start: var(--space-4);
+  width: var(--space-2);
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  background: inherit;
+  content: "";
+}
 .friend-standing {
   display: grid;
   justify-items: start;
@@ -1422,7 +1454,7 @@ body:has(.suggest-dialog[open]) {
   overflow-wrap: anywhere;
 }
 .person .form-actions {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .requests {
   padding: var(--space-4);
@@ -1431,6 +1463,7 @@ body:has(.suggest-dialog[open]) {
 }
 .friend-cards {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
   gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -1438,6 +1471,7 @@ body:has(.suggest-dialog[open]) {
 }
 .friend-card {
   display: grid;
+  align-content: start;
   gap: var(--space-3);
   padding: var(--space-4);
   background: var(--surface);
@@ -1447,18 +1481,35 @@ body:has(.suggest-dialog[open]) {
 .friend-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+}
+.friend-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.friend-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 650;
 }
 .friend-name {
   font-size: var(--text-section);
   font-weight: 580;
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 .friend-words {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -1466,7 +1517,10 @@ body:has(.suggest-dialog[open]) {
 }
 .friend-word {
   display: grid;
-  gap: 0.1rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
   min-height: var(--target);
   padding: var(--space-2) var(--space-4);
   color: var(--ink);
@@ -1480,6 +1534,19 @@ body:has(.suggest-dialog[open]) {
 }
 .friend-word-label {
   font-weight: 620;
+  overflow-wrap: anywhere;
+}
+.friend-word .meta {
+  grid-column: 1;
+}
+.friend-word-audience {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-control);
 }
 .text-button.is-quiet {
   justify-self: start;
@@ -1606,7 +1673,7 @@ main {
 }
 @media (min-width: 56rem) {
   .friends-page {
-    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
     grid-template-rows: auto auto 1fr;
     grid-template-areas:
       "head head"

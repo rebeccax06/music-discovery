@@ -447,7 +447,10 @@ describe("Journey B: become friends and suggest a song", () => {
     await nav(daniel, /Friends/).click();
     const card = daniel.locator(".friend-card").filter({ hasText: alexName });
     await visible(card.getByRole("button", { name: /Dreamy/ }));
-    await visible(card.getByRole("button", { name: /Dreamy/ }).getByText("1 song"));
+    await visible(card.getByRole("button", { name: /Dreamy/ }).getByText("1 song", { exact: true }));
+    await visible(card.getByRole("button", { name: /Dreamy/ }).getByText("Friends", { exact: true }));
+    expect(await daniel.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(await daniel.evaluate(() => window.innerWidth));
     await visible(daniel.locator(".your-name").getByText(danielName, { exact: true }));
     // Explanations wait for a hover: the page itself carries no paragraph of instructions.
     expect(await daniel.locator(".friends-page .lead, .friends-page .field-hint").count()).toBe(0);

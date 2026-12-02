@@ -37,6 +37,7 @@ const pairs: Array<[string, string, string, number]> = [
   ["Muted text on songs you sent", "muted", "sky", 4.5],
   ["Links on songs you sent", "accent", "sky", 4.5],
   ["Count of suggestions waiting, on its yellow bubble", "ink", "sun", 4.5],
+  ["A refused username, under the field", "error", "peach", 4.5],
   ["Muted text on a counterexample", "muted", "peach", 4.5],
   ["Muted text on a selected song or notice", "muted", "accent-soft", 4.5],
   ["Links and text buttons", "accent", "canvas", 4.5],

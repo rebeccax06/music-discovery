@@ -18,8 +18,18 @@ export default defineComponent({
     const root = ref<HTMLElement | null>(null);
     const shownBy = ref<"hover" | "focus" | "tap" | null>(null);
 
-    const enter = (event: PointerEvent) => { if (event.pointerType !== "touch" && !shownBy.value) shownBy.value = "hover"; };
-    const leave = () => { if (shownBy.value === "hover") shownBy.value = null; };
+    // Pressing the control hides a hover tip, so it never covers what the press shows next (an error,
+    // a toast). It stays hidden until the pointer leaves and comes back. A tap tip opens after this.
+    let pressed = false;
+    const enter = (event: PointerEvent) => { if (event.pointerType !== "touch" && !shownBy.value && !pressed) shownBy.value = "hover"; };
+    const leave = () => {
+      pressed = false;
+      if (shownBy.value === "hover") shownBy.value = null;
+    };
+    const press = () => {
+      pressed = true;
+      if (shownBy.value === "hover" || shownBy.value === "focus") shownBy.value = null;
+    };
     const focus = (event: FocusEvent) => {
       if (shownBy.value !== "tap" && (event.target as HTMLElement).matches(":focus-visible")) shownBy.value = "focus";
     };
@@ -37,10 +47,10 @@ export default defineComponent({
       document.removeEventListener("pointerdown", outside);
     });
 
-    return { id, root, shownBy, enter, leave, focus, blur, toggle };
+    return { id, root, shownBy, enter, leave, press, focus, blur, toggle };
   },
   template: `
-    <span ref="root" class="tip" :class="'is-' + align" @pointerenter="enter" @pointerleave="leave" @focusin="focus" @focusout="blur">
+    <span ref="root" class="tip" :class="'is-' + align" @pointerenter="enter" @pointerleave="leave" @pointerdown="press" @focusin="focus" @focusout="blur">
       <slot :describedby="id" :toggle="toggle" :shown="!!shownBy"></slot>
       <span v-show="shownBy" :id="id" class="tip-bubble" role="tooltip">{{ text }}</span>
     </span>

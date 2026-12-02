@@ -42,9 +42,16 @@ export default defineComponent({
     const offered = computed(() => circle.value.received.some(person => person.username === offer.value) ? offer.value : "");
     watch(username, () => { offer.value = ""; askError.value = ""; });
 
+    // Until the first read of each list answers, say it is loading rather than that it is empty.
+    const loadingSent = ref(true);
+    const loadingReceived = ref(true);
     onMounted(async () => {
       heading.value?.focus({ preventScroll: true });
-      await Promise.all([props.friends.load(), props.suggestions.loadSent(), props.suggestions.loadReceived()]);
+      await Promise.all([
+        props.friends.load(),
+        props.suggestions.loadSent().finally(() => { loadingSent.value = false; }),
+        props.suggestions.loadReceived().finally(() => { loadingReceived.value = false; }),
+      ]);
     });
 
     async function run(key: string, action: () => Promise<string | undefined>, done: string, shown = error) {
@@ -244,7 +251,7 @@ export default defineComponent({
       run(suggestion.pitch, () => props.suggestions.withdraw(suggestion.pitch), "Suggestion withdrawn");
 
     return {
-      heading, username, pending, error, askError, removing, offered, circle, sent, suggestingTo, suggesting,
+      heading, username, pending, error, askError, removing, offered, circle, sent, suggestingTo, suggesting, loadingSent, loadingReceived,
       incoming, myWords, fileTo, targetFor,
       ask, copyWallLink, closeSuggest, run, unfriend, songs, wallHref, wordFor, status, sentFor, incomingStatus,
       approveForWord, denyForWord, approveSong, denySong, inWord, openOwnWord, openWord, withdraw, go,
@@ -294,7 +301,7 @@ export default defineComponent({
               <button class="primary" :disabled="!!pending" :aria-describedby="tip.describedby">{{ pending === 'ask' ? 'Sending…' : 'Send request' }}</button>
             </Tip>
           </div>
-          <p v-if="askError" id="friend-username-error" class="error" role="alert">{{ askError }}</p>
+          <p v-if="askError" id="friend-username-error" class="error friend-field-error" role="alert">{{ askError }}</p>
           <p v-if="offered" class="notice" role="status">{{ offered }} already asked you. Answer their request above.</p>
           <div class="add-friend-meta">
             <p class="your-name">
@@ -317,13 +324,19 @@ export default defineComponent({
       <!-- Confirmed friends, on the right in their own shade. -->
       <section class="friends-circle" aria-labelledby="circle-heading">
         <h2 id="circle-heading" class="section-heading">Your friends<span v-if="circle.friends.length" class="count">{{ circle.friends.length }}</span></h2>
-        <p v-if="friends.loaded.value && !circle.friends.length" class="circle-empty">No friends yet.</p>
-        <ul v-else class="friend-cards">
+        <p v-if="!friends.loaded.value && !friends.loadError.value" class="circle-empty" role="status">Loading friends…</p>
+        <div v-else-if="friends.loaded.value && !circle.friends.length" class="friends-empty">
+          <p><strong>No friends yet</strong></p>
+        </div>
+        <ul v-else-if="circle.friends.length" class="friend-cards">
           <li v-for="friend in circle.friends" :key="friend.username" class="friend-card" :data-friend="friend.username">
             <div class="friend-head">
-              <h3 class="friend-name">
-                <a :href="wallHref(friend.username)" @click.prevent="go({ wall: friend.username })">{{ friend.username }}<span class="visually-hidden">’s wall</span></a>
-              </h3>
+              <div class="friend-identity">
+                <span class="friend-avatar" aria-hidden="true">{{ friend.username.slice(0, 1).toUpperCase() }}</span>
+                <h3 class="friend-name">
+                  <a :href="wallHref(friend.username)" @click.prevent="go({ wall: friend.username })">{{ friend.username }}<span class="visually-hidden">’s wall</span></a>
+                </h3>
+              </div>
               <div class="friend-actions">
                 <button class="suggest-button" type="button" @click="suggestingTo = friend.username">
                   <span aria-hidden="true">+</span> Suggest<span class="visually-hidden"> a song to {{ friend.username }}</span>
@@ -339,6 +352,7 @@ export default defineComponent({
                 <button class="friend-word" type="button" @click="openWord(friend.username, word.label)">
                   <span class="friend-word-label">{{ word.label }}</span>
                   <span class="meta">{{ songs(word.examples.length) }}</span>
+                  <span class="friend-word-audience">{{ word.visibility === 'LIMITED' ? 'Friends' : 'Public' }}</span>
                 </button>
               </li>
             </ul>
@@ -362,7 +376,8 @@ export default defineComponent({
         <section class="inbox is-to-you" aria-labelledby="to-you-heading">
           <h3 id="to-you-heading" class="inbox-heading">Sent to you<span v-if="incoming.length" class="count">{{ incoming.length }}</span></h3>
           <p v-if="suggestions.receivedError.value" class="error" role="alert">{{ suggestions.receivedError.value }}</p>
-          <p v-if="!incoming.length" class="inbox-empty">Songs friends send you show up here.</p>
+          <p v-if="loadingReceived && !incoming.length" class="inbox-empty" role="status">Loading…</p>
+          <p v-else-if="!incoming.length" class="inbox-empty">Songs friends send you show up here.</p>
           <ul v-else class="sent-list">
             <li v-for="item in incoming" :key="item.entry.pitch" class="suggestion">
               <TrackPlayer :track="item.entry.item">
@@ -418,7 +433,8 @@ export default defineComponent({
         <section class="inbox is-by-you" aria-labelledby="by-you-heading">
           <h3 id="by-you-heading" class="inbox-heading">Sent by you<span v-if="sent.length" class="count">{{ sent.length }}</span></h3>
           <p v-if="suggestions.sentError.value" class="error" role="alert">{{ suggestions.sentError.value }}</p>
-          <p v-if="!sent.length" class="inbox-empty">Songs you suggest to friends show up here.</p>
+          <p v-if="loadingSent && !sent.length" class="inbox-empty" role="status">Loading…</p>
+          <p v-else-if="!sent.length" class="inbox-empty">Songs you suggest to friends show up here.</p>
           <ul v-else class="sent-list">
             <li v-for="suggestion in sent" :key="suggestion.pitch" class="suggestion">
               <TrackPlayer :track="suggestion.item">

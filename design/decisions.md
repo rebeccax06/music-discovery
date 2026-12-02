@@ -419,6 +419,16 @@ part that read at a glance.
 **Rejected.** Hiding Remove behind a menu: it is already quiet text, and a menu adds a
 step. Dropping the purple box in favour of a list: it is the clearest thing on the page.
 
+**Merged with Rebecca's redesign (`ffc164b`).** Rebecca redesigned the same page at the
+same time, from the earlier version. The merge adopts her initial avatar for each friend,
+a Friends or Public pill on each word, loading states, the dashed empty state, the error
+bubble under the username field, and her check that the page never scrolls sideways.
+It keeps three things she changed, because the team had asked for them on this page:
+confirmed friends on the right (hers put them on the left), the purple request box (hers
+was white), and explanations in tips rather than on the page. Merging also found a tip
+covering the field's error after a click, so a tip now hides when its control is
+pressed.
+
 **Checked by.** Journey B checks that the page has no instruction paragraph and that
 the heading's tip appears on hover and goes away after. Journey C checks that tapping
 a status explains it and tapping again hides it. The waiting status, dark violet on pale
