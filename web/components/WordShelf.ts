@@ -1,4 +1,5 @@
 import { defineComponent, ref, type PropType } from "vue/dist/vue.esm-bundler.js";
+import { wordColorHex } from "../../shared/wordColors.ts";
 import { fitLabel } from "../fitLabel.ts";
 import { audienceOf } from "../audience.ts";
 import type { PublicWord, Word } from "../types.ts";
@@ -43,13 +44,13 @@ export default defineComponent({
       emit("open", word);
     }
 
-    return { leaving, choose, songs, waiting, wordSummary, audienceOf };
+    return { leaving, choose, songs, waiting, wordSummary, audienceOf, wordColorHex };
   },
   template: `
     <ul class="shelf" :class="{ 'is-leaving': leaving }" aria-label="Words">
       <li v-for="word in words" :key="word.association" class="slot"
         :class="{ 'needs-example': !songs(word), 'is-chosen': leaving === word.association }">
-        <button class="sleeve" type="button" :data-association="word.association"
+        <button class="sleeve" type="button" :data-word-color="word.color" :style="{ '--vinyl': wordColorHex(word.color) }" :data-association="word.association"
           :aria-label="word.label + ', ' + wordSummary(word)" @click="choose(word)">
           <span class="shelf-disc sleeve-disc" aria-hidden="true"></span>
           <span class="cover" aria-hidden="true">

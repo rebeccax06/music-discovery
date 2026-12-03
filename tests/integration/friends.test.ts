@@ -62,10 +62,10 @@ describe("Friends over HTTP", () => {
       wall: {
         words: [
           {
-            association: forFriends, label: "Close", description: "", visibility: "LIMITED",
+            association: forFriends, label: "Close", description: "", visibility: "LIMITED", color: "VIOLET",
             examples: [{ annotation: shared, item: chillDay, role: "EXAMPLE", note: "For friends.", qualities: ["warm bass"] }],
           },
-          { association: expect.any(String), label: "Open", description: "", visibility: "PUBLIC", examples: [] },
+          { association: expect.any(String), label: "Open", description: "", visibility: "PUBLIC", color: "VIOLET", examples: [] },
         ],
       },
     });

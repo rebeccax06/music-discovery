@@ -83,6 +83,8 @@ describe("Journey A: build a word from music", () => {
     await alex.getByRole("button", { name: "Dreamy", exact: true }).click();
     await visible(alex.getByRole("heading", { name: "Dreamy", exact: true, level: 1 }));
     expect(new URL(alex.url()).searchParams.get("word")).toBe("dreamy");
+    await alex.getByLabel("Change record color").fill("#45a68b");
+    await visible(alex.locator('.focus-disc[data-word-color="#45a68b"] .sleeve-disc'));
     await visible(alex.getByText("Private", { exact: true }));
     const description = alex.getByRole("region", { name: "What this word means to you" });
     expect(await description.innerText()).toBe("Edit description");
@@ -794,6 +796,7 @@ describe("Journey C: review and accept a suggestion", () => {
     const stranger = await strangerContext.newPage();
     await stranger.goto(wordLink);
     await visible(stranger.getByRole("heading", { name: `${alexName}’s Dreamy`, level: 1 }));
+    await visible(stranger.locator('.focus-disc[data-word-color="#45a68b"] .sleeve-disc'));
     const songs = stranger.locator(".shared-word .example");
     expect(await songs.count()).toBe(1);
     await visible(songs.getByText("Chill Day"));

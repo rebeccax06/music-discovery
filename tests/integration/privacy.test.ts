@@ -95,6 +95,7 @@ describe("Private content", () => {
       "/wall/associate": { label: "", description: "", visibility: "PRIVATE" },
       "/wall/update": { association: ids.privateWord, label: "Renamed", description: "Taken over." },
       "/wall/visibility": { association: ids.privateWord, visibility: "PUBLIC" },
+      "/wall/color": { association: ids.privateWord, color: "CORAL" },
       "/wall/remove": { association: ids.privateWord },
       "/wall/examples/add": { association: ids.privateWord, item: arcade, role: "EXAMPLE", note: "", qualities: [] },
       "/wall/examples/update": { annotation: ids.hidden, role: "EXAMPLE", note: "Rewritten.", qualities: [] },

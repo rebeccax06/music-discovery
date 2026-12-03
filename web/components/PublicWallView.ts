@@ -76,7 +76,7 @@ const PublicWordPage = defineComponent({
       <button class="back-link" type="button" @click="$emit('close')">← {{ owner }}’s words</button>
       <article class="stage" :class="{ 'needs-example': !word.examples.length }">
         <h1 ref="heading" class="visually-hidden" tabindex="-1">{{ owner }}’s {{ word.label }}</h1>
-        <WordDisc :label="word.label" />
+        <WordDisc :label="word.label" :color="word.color" />
         <p class="meta word-state">What {{ word.label }} means to {{ owner }}<template v-if="word.visibility === 'LIMITED'"> · shared with friends</template></p>
         <SharedWord :word="word" :owner="owner" />
 

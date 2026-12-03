@@ -18,6 +18,7 @@ const messages = {
     FORBIDDEN: "You can only change your own words.",
     fallback: "Could not save your changes. Try again.",
   },
+  colorWord: { fallback: "Could not save the record color. Try again." },
   shareWord: {
     NOT_FOUND: "This word no longer exists.",
     FORBIDDEN: "You can only change your own words.",

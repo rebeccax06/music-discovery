@@ -10,6 +10,7 @@ import ExampleCard from "./ExampleCard.ts";
 import SharePanel from "./SharePanel.ts";
 import SongPicker from "./SongPicker.ts";
 import SuggestionQueue from "./SuggestionQueue.ts";
+import { isWordColor, wordColorHex } from "../../shared/wordColors.ts";
 import WordDisc from "./WordDisc.ts";
 import WordPageHelp from "./WordPageHelp.ts";
 
@@ -36,6 +37,10 @@ export default defineComponent({
     const name = ref("");
     const pending = ref(false);
     const error = ref("");
+    const savingColor = ref(false);
+    const colorError = ref("");
+    const colorPreview = ref("");
+    const recordColor = computed(() => colorPreview.value || props.word.color);
     const taken = computed(() => Object.fromEntries(props.word.examples.map(example => [example.item, "Added"])));
     const shared = computed(() => props.word.examples.filter(example => example.visibility === "SHARED").length);
     warnBeforeLeaving(computed(() => mode.value === "renaming" && name.value.trim() !== props.word.label));
@@ -65,6 +70,23 @@ export default defineComponent({
     }
 
     const describe = (description: string) => props.wall.saveWord(props.word.association, props.word.label, description);
+
+    async function changeColor(event: Event) {
+      const input = event.currentTarget as HTMLInputElement;
+      const color = input.value;
+      if (savingColor.value || !isWordColor(color)) return;
+      if (color === wordColorHex(props.word.color)) {
+        colorPreview.value = "";
+        return;
+      }
+      savingColor.value = true;
+      colorError.value = "";
+      const failure = await props.wall.setWordColor(props.word.association, color);
+      savingColor.value = false;
+      colorPreview.value = "";
+      if (failure) input.value = wordColorHex(props.word.color);
+      colorError.value = failure ?? "";
+    }
 
     function closeSharing() {
       sharing.value = false;
@@ -113,6 +135,7 @@ export default defineComponent({
 
     return {
       heading, root, adding, sharing, shareButton, mode, name, pending, error, taken, shared,
+      wordColorHex, savingColor, colorError, colorPreview, recordColor, changeColor,
       reveal, addSong, saveSong, removeSong, describe, closeSharing, show, rename, remove, listeningNotePrompt, MAX_WORD,
     };
   },
@@ -124,7 +147,16 @@ export default defineComponent({
       </div>
       <article class="stage" :class="{ 'needs-example': !word.examples.length }">
         <h1 ref="heading" class="visually-hidden" tabindex="-1">{{ word.label }}</h1>
-        <WordDisc :label="word.label" />
+        <div class="word-record">
+          <WordDisc :label="word.label" :color="recordColor" />
+          <label class="word-color-swatch" :style="{ '--swatch': wordColorHex(recordColor) }">
+            <span class="visually-hidden">Change record color</span>
+            <span class="word-color-edit" aria-hidden="true">✎</span>
+            <input type="color" :value="wordColorHex(recordColor)" :disabled="savingColor || sessionExpired"
+              title="Change record color" @input="colorPreview = $event.target.value" @change="changeColor">
+          </label>
+        </div>
+        <p v-if="colorError" class="error" role="alert">{{ colorError }}</p>
         <div class="word-sharing">
           <p class="meta word-state">
             <template v-if="word.visibility === 'PRIVATE'">Private</template>

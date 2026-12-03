@@ -28,6 +28,8 @@ describe("Sound Wall over HTTP", () => {
     }), alex.cookie);
     expect(kept.status).toBe(200);
 
+    expect((await app.request("/wall/color", { association, color: "#45a68b" }, alex.cookie)).status).toBe(200);
+    expect((await app.request("/wall/color", { association, color: "unknown" }, alex.cookie)).status).toBe(400);
     app.restart();
     const listed = await app.request("/wall/list", {}, alex.cookie);
     expect(listed.status).toBe(200);
@@ -37,6 +39,7 @@ describe("Sound Wall over HTTP", () => {
       label: "Dreamy",
       description: "",
       visibility: "PRIVATE",
+      color: "#45a68b",
       examples: expect.arrayContaining([
         { annotation: shared.body.annotation, item: chillDay, role: "EXAMPLE", note: "", qualities: ["airy vocals", "soft drums"], visibility: "PRIVATE" },
         { annotation: kept.body.annotation, item: blueBoi, role: "EXAMPLE", note: "The chorus feels underwater.", qualities: ["airy vocals"], visibility: "PRIVATE" },
@@ -60,6 +63,7 @@ describe("Sound Wall over HTTP", () => {
           label: "Dreamy",
           description: "",
           visibility: "PUBLIC",
+          color: "#45a68b",
           examples: [{ annotation: shared.body.annotation, item: chillDay, role: "EXAMPLE", note: "", qualities: ["airy vocals", "soft drums"] }],
         }],
       },
@@ -92,6 +96,7 @@ describe("Sound Wall over HTTP", () => {
           label: "Hype",
           description: "Driving percussion.",
           visibility: "PRIVATE",
+          color: "VIOLET",
           examples: [{ annotation: unrelated.body.annotation, item: chillDay, role: "EXAMPLE", note: "", qualities: [], visibility: "PRIVATE" }],
           suggestions: [],
         }],
@@ -153,7 +158,7 @@ describe("Sound Wall over HTTP", () => {
     expect((await add({ note: "n".repeat(281) })).status).toBe(400);
     expect((await add({ role: "FAVORITE" })).status).toBe(400);
     expect((await app.request("/wall/list", {}, sam.cookie)).body.wall.words).toEqual([
-      { association, label: "warm", description: "", visibility: "PRIVATE", examples: [], suggestions: [] },
+      { association, label: "warm", description: "", visibility: "PRIVATE", color: "VIOLET", examples: [], suggestions: [] },
     ]);
 
     expect((await add({})).status).toBe(200);

@@ -40,6 +40,7 @@ describe("Associating", () => {
         label: "Hype",
         description: "Driving percussion without overpowering vocals.",
         visibility: "PRIVATE",
+        color: "VIOLET",
       },
     ]);
 
@@ -60,6 +61,7 @@ describe("Associating", () => {
         label: "Hype",
         description: "Fast drums, vocals in the background.",
         visibility: "PUBLIC",
+        color: "VIOLET",
       },
     ]);
     expect((await concept._get(daniel))[0]).toMatchObject({
@@ -90,7 +92,7 @@ describe("Associating", () => {
       visibility: "PRIVATE",
     });
     expect(await concept._get({ association })).toEqual([
-      { user: "mira", label: "Dreamy", description: "", visibility: "PRIVATE" },
+      { user: "mira", label: "Dreamy", description: "", visibility: "PRIVATE", color: "VIOLET" },
     ]);
     await concept.update({ user: "mira", association, label: "Dreamy", description: " Far-away vocals. " });
     expect((await concept._get({ association }))[0]!.description).toBe("Far-away vocals.");
@@ -99,7 +101,7 @@ describe("Associating", () => {
     await concept.setVisibility({ user: "mira", association, visibility: "PRIVATE" });
     await concept.update({ user: "mira", association, label: "Dreamy", description: "" });
     expect(await concept._byUser({ user: "mira" })).toEqual([
-      { association, label: "Dreamy", description: "", visibility: "PRIVATE" },
+      { association, label: "Dreamy", description: "", visibility: "PRIVATE", color: "VIOLET" },
     ]);
   });
 
@@ -149,6 +151,7 @@ describe("Associating", () => {
         label: "dreamy",
         description: input.description,
         visibility: "PRIVATE",
+        color: "VIOLET",
       },
     ]);
   });
@@ -218,6 +221,7 @@ describe("Associating", () => {
         label: "laid back",
         description: "Slow and warm.",
         visibility: "PRIVATE",
+        color: "VIOLET",
       },
     ]);
     await expect(

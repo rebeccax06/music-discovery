@@ -57,14 +57,17 @@ Defined in [Associating](../design/concepts/Associating.md), line 1.
 - `setVisibility(user: User, association: Association, visibility: Visibility) : returns ()`
   - Refuses `UNKNOWN_ASSOCIATION`: This word could not be found.
   - Refuses `NOT_OWNER`: You cannot edit another user's definition.
+- `setColor(user: User, association: Association, color: String) : returns ()`
+  - Refuses `UNKNOWN_ASSOCIATION`: This word could not be found.
+  - Refuses `NOT_OWNER`: You cannot edit another user's definition.
 - `remove(user: User, association: Association) : returns ()`
   - Refuses `UNKNOWN_ASSOCIATION`: This word could not be found.
   - Refuses `NOT_OWNER`: You cannot remove another user's definition.
 
 #### Queries
 
-- `_byUser(user: User) : many (association: Association, label: String, description: String, visibility: Visibility)`
-- `_get(association: Association) : optional (user: User, label: String, description: String, visibility: Visibility)`
+- `_byUser(user: User) : many (association: Association, label: String, description: String, visibility: Visibility, color: String)`
+- `_get(association: Association) : optional (user: User, label: String, description: String, visibility: Visibility, color: String)`
 
 #### Instances
 
@@ -228,16 +231,17 @@ _the authored explanation; this section records the generated shape._
 
 Authored path: `SoundWall.Reading.VisibleWall`.
 - Covered by [Friends](../design/compositions/Friends.md), line 16.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 88.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 90.
 
 ```former
-Former "the sound wall of (user) open to (levels)" — inputs (user, levels); bindings (association, label, description, visibility, annotation, item, role, note, qualities); promises exactly one record — forms:
+Former "the sound wall of (user) open to (levels)" — inputs (user, levels); bindings (association, label, description, visibility, color, annotation, item, role, note, qualities); promises exactly one record — forms:
   a record of
-    words: each Associating._byUser (user) has (association, description, label, visibility)
+    words: each Associating._byUser (user) has (association, color, description, label, visibility)
       where visibility is among levels
       arranged by label
       form a record of
         association
+        color
         description
         examples: each Annotating._forContext (context: association) has (annotation, item, note, qualities, role, visibility: "SHARED")
           arranged by annotation
@@ -280,15 +284,16 @@ Former "the friends and requests of (user)" — inputs (user); bindings (friend,
 ### the personal sound wall (user)
 
 Authored path: `SoundWall.Reading.PersonalWall`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 81.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 83.
 
 ```former
-Former "the personal sound wall (user)" — inputs (user); bindings (association, label, description, visibility, annotation, item, role, note, qualities, exampleVisibility, pitch, contributor, contributorName, pitchedItem, pitchNote, fit, response); promises exactly one record — forms:
+Former "the personal sound wall (user)" — inputs (user); bindings (association, label, description, visibility, color, annotation, item, role, note, qualities, exampleVisibility, pitch, contributor, contributorName, pitchedItem, pitchNote, fit, response); promises exactly one record — forms:
   a record of
-    words: each Associating._byUser (user) has (association, description, label, visibility)
+    words: each Associating._byUser (user) has (association, color, description, label, visibility)
       arranged by label
       form a record of
         association
+        color
         description
         examples: each Annotating._forContext (context: association) has (annotation, item, note, qualities, role, visibility: exampleVisibility)
           arranged by annotation
@@ -379,7 +384,7 @@ Former "the suggestions made to (user)" — inputs (user); bindings (association
 ### the word (association) after a write
 
 Authored path: `SoundWall.Examples.WordAfterWrite`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 52.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 54.
 
 ```former
 Former "the word (association) after a write" — inputs (association); bindings (label); promises exactly one record — forms:
@@ -902,7 +907,7 @@ then
 
 Authored path: `SoundWall.Definitions.Associate`.
 - Covered by [Sound Wall](../design/compositions/SoundWall.md), line 4.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 21.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 22.
 
 ```reaction
 when RequestBoundary.request (description, label, path: "/wall/associate", requestId, session, visibility)
@@ -914,7 +919,7 @@ then
 
 Authored path: `SoundWall.Definitions.Associate`.
 - Covered by [Sound Wall](../design/compositions/SoundWall.md), line 4.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 21.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 22.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by SoundWall.Definitions.Associate
@@ -928,7 +933,7 @@ then
 
 Authored path: `SoundWall.Definitions.Associate`.
 - Covered by [Sound Wall](../design/compositions/SoundWall.md), line 4.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 21.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 22.
 
 ```reaction
 when Associating.associate (description, label, user, visibility, association), asked by SoundWall.Definitions.Associate#2
@@ -941,9 +946,9 @@ then
 ### SoundWall.Definitions.RemoveWord
 
 Authored path: `SoundWall.Definitions.RemoveWord`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 7.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 15.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 24.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 8.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 16.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 26.
 
 ```reaction
 when RequestBoundary.request (association, path: "/wall/remove", requestId, session)
@@ -954,9 +959,9 @@ then
 ### SoundWall.Definitions.RemoveWord#2
 
 Authored path: `SoundWall.Definitions.RemoveWord`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 7.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 15.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 24.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 8.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 16.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 26.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by SoundWall.Definitions.RemoveWord
@@ -969,9 +974,9 @@ then
 ### SoundWall.Definitions.RemoveWord#3
 
 Authored path: `SoundWall.Definitions.RemoveWord`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 7.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 15.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 24.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 8.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 16.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 26.
 
 ```reaction
 when Associating.remove (association, user), asked by SoundWall.Definitions.RemoveWord#2
@@ -982,9 +987,9 @@ then
 ### SoundWall.Definitions.RemoveWord#4
 
 Authored path: `SoundWall.Definitions.RemoveWord`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 7.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 15.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 24.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 8.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 16.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 26.
 
 ```reaction
 when Annotating.clearContext (context: association), asked by SoundWall.Definitions.RemoveWord#3
@@ -995,9 +1000,9 @@ then
 ### SoundWall.Definitions.RemoveWord#5
 
 Authored path: `SoundWall.Definitions.RemoveWord`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 7.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 15.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 24.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 8.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 16.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 26.
 
 ```reaction
 when Pitching.clearTarget (target: association), asked by SoundWall.Definitions.RemoveWord#4
@@ -1007,11 +1012,51 @@ then
   RequestBoundary.respond (requestId)
 ```
 
+### SoundWall.Definitions.SetColor
+
+Authored path: `SoundWall.Definitions.SetColor`.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 6.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 25.
+
+```reaction
+when RequestBoundary.request (association, color, path: "/wall/color", requestId, session)
+then
+  UserAuthenticating.current (session)
+```
+
+### SoundWall.Definitions.SetColor#2
+
+Authored path: `SoundWall.Definitions.SetColor`.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 6.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 25.
+
+```reaction
+when UserAuthenticating.current (session, user), asked by SoundWall.Definitions.SetColor
+where
+  earlier, RequestBoundary.request (association, color, path: "/wall/color", requestId, session)
+then
+  Associating.setColor (association, color, user)
+```
+
+### SoundWall.Definitions.SetColor#3
+
+Authored path: `SoundWall.Definitions.SetColor`.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 6.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 25.
+
+```reaction
+when Associating.setColor (association, color, user), asked by SoundWall.Definitions.SetColor#2
+where
+  earlier, RequestBoundary.request (association, color, path: "/wall/color", requestId, session)
+then
+  RequestBoundary.respond (requestId)
+```
+
 ### SoundWall.Definitions.SetVisibility
 
 Authored path: `SoundWall.Definitions.SetVisibility`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 6.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 23.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 7.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 24.
 
 ```reaction
 when RequestBoundary.request (association, path: "/wall/visibility", requestId, session, visibility)
@@ -1022,8 +1067,8 @@ then
 ### SoundWall.Definitions.SetVisibility#2
 
 Authored path: `SoundWall.Definitions.SetVisibility`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 6.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 23.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 7.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 24.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by SoundWall.Definitions.SetVisibility
@@ -1036,8 +1081,8 @@ then
 ### SoundWall.Definitions.SetVisibility#3
 
 Authored path: `SoundWall.Definitions.SetVisibility`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 6.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 23.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 7.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 24.
 
 ```reaction
 when Associating.setVisibility (association, user, visibility), asked by SoundWall.Definitions.SetVisibility#2
@@ -1051,7 +1096,7 @@ then
 
 Authored path: `SoundWall.Definitions.UpdateWord`.
 - Covered by [Sound Wall](../design/compositions/SoundWall.md), line 5.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 22.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 23.
 
 ```reaction
 when RequestBoundary.request (association, description, label, path: "/wall/update", requestId, session)
@@ -1063,7 +1108,7 @@ then
 
 Authored path: `SoundWall.Definitions.UpdateWord`.
 - Covered by [Sound Wall](../design/compositions/SoundWall.md), line 5.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 22.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 23.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by SoundWall.Definitions.UpdateWord
@@ -1077,7 +1122,7 @@ then
 
 Authored path: `SoundWall.Definitions.UpdateWord`.
 - Covered by [Sound Wall](../design/compositions/SoundWall.md), line 5.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 22.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 23.
 
 ```reaction
 when Associating.update (association, description, label, user), asked by SoundWall.Definitions.UpdateWord#2
@@ -1090,9 +1135,9 @@ then
 ### SoundWall.Examples.AddExample
 
 Authored path: `SoundWall.Examples.AddExample`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 29.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 45.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 51.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 31.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 47.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 53.
 
 ```reaction
 when RequestBoundary.request (association, item, note, path: "/wall/examples/add", qualities, requestId, role, session)
@@ -1103,9 +1148,9 @@ then
 ### SoundWall.Examples.AddExample:not-own-word#2
 
 Authored path: `SoundWall.Examples.AddExample`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 29.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 45.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 51.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 31.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 47.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 53.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by SoundWall.Examples.AddExample
@@ -1119,9 +1164,9 @@ then
 ### SoundWall.Examples.AddExample:own-word#2
 
 Authored path: `SoundWall.Examples.AddExample`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 29.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 45.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 51.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 31.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 47.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 53.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by SoundWall.Examples.AddExample
@@ -1135,9 +1180,9 @@ then
 ### SoundWall.Examples.AddExample:own-word#3
 
 Authored path: `SoundWall.Examples.AddExample`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 29.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 45.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 51.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 31.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 47.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 53.
 
 ```reaction
 when Annotating.annotate (author: user, context: association, item, note, qualities, role, annotation), asked by SoundWall.Examples.AddExample:own-word#2
@@ -1150,7 +1195,7 @@ then
 ### SoundWall.Examples.ClearExamplesOfMissingWord
 
 Authored path: `SoundWall.Examples.ClearExamplesOfMissingWord`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 66.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 68.
 
 ```reaction
 when Annotating.annotate (context)
@@ -1163,8 +1208,8 @@ then
 ### SoundWall.Examples.RemoveExample
 
 Authored path: `SoundWall.Examples.RemoveExample`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 39.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 48.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 41.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 50.
 
 ```reaction
 when RequestBoundary.request (annotation, path: "/wall/examples/remove", requestId, session)
@@ -1175,8 +1220,8 @@ then
 ### SoundWall.Examples.RemoveExample#2
 
 Authored path: `SoundWall.Examples.RemoveExample`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 39.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 48.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 41.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 50.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by SoundWall.Examples.RemoveExample
@@ -1189,8 +1234,8 @@ then
 ### SoundWall.Examples.RemoveExample#3
 
 Authored path: `SoundWall.Examples.RemoveExample`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 39.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 48.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 41.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 50.
 
 ```reaction
 when Annotating.remove (annotation, author: user), asked by SoundWall.Examples.RemoveExample#2
@@ -1203,8 +1248,8 @@ then
 ### SoundWall.Examples.SetExampleVisibility
 
 Authored path: `SoundWall.Examples.SetExampleVisibility`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 38.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 47.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 40.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 49.
 
 ```reaction
 when RequestBoundary.request (annotation, path: "/wall/examples/visibility", requestId, session, visibility)
@@ -1215,8 +1260,8 @@ then
 ### SoundWall.Examples.SetExampleVisibility#2
 
 Authored path: `SoundWall.Examples.SetExampleVisibility`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 38.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 47.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 40.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 49.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by SoundWall.Examples.SetExampleVisibility
@@ -1229,8 +1274,8 @@ then
 ### SoundWall.Examples.SetExampleVisibility#3
 
 Authored path: `SoundWall.Examples.SetExampleVisibility`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 38.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 47.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 40.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 49.
 
 ```reaction
 when Annotating.setVisibility (annotation, author: user, visibility), asked by SoundWall.Examples.SetExampleVisibility#2
@@ -1243,8 +1288,8 @@ then
 ### SoundWall.Examples.UpdateExample
 
 Authored path: `SoundWall.Examples.UpdateExample`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 37.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 46.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 39.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 48.
 
 ```reaction
 when RequestBoundary.request (annotation, note, path: "/wall/examples/update", qualities, requestId, role, session)
@@ -1255,8 +1300,8 @@ then
 ### SoundWall.Examples.UpdateExample#2
 
 Authored path: `SoundWall.Examples.UpdateExample`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 37.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 46.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 39.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 48.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by SoundWall.Examples.UpdateExample
@@ -1269,8 +1314,8 @@ then
 ### SoundWall.Examples.UpdateExample#3
 
 Authored path: `SoundWall.Examples.UpdateExample`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 37.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 46.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 39.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 48.
 
 ```reaction
 when Annotating.update (annotation, author: user, note, qualities, role), asked by SoundWall.Examples.UpdateExample#2
@@ -1283,8 +1328,8 @@ then
 ### SoundWall.Reading.ListWall
 
 Authored path: `SoundWall.Reading.ListWall`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 80.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 109.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 82.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 111.
 
 ```reaction
 when RequestBoundary.request (path: "/wall/list", requestId, session)
@@ -1295,8 +1340,8 @@ then
 ### SoundWall.Reading.ListWall#2
 
 Authored path: `SoundWall.Reading.ListWall`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 80.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 109.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 82.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 111.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by SoundWall.Reading.ListWall
@@ -1309,8 +1354,8 @@ then
 ### SoundWall.Reading.MissingWall
 
 Authored path: `SoundWall.Reading.MissingWall`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 99.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 111.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 101.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 113.
 
 ```reaction
 when RequestBoundary.request (path: "/wall/public", requestId, username)
@@ -1323,8 +1368,8 @@ then
 ### SoundWall.Reading.PreviewWall
 
 Authored path: `SoundWall.Reading.PreviewWall`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 104.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 113.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 106.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 115.
 
 ```reaction
 when RequestBoundary.request (path: "/wall/preview", requestId, session)
@@ -1335,8 +1380,8 @@ then
 ### SoundWall.Reading.PreviewWall#2
 
 Authored path: `SoundWall.Reading.PreviewWall`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 104.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 113.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 106.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 115.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by SoundWall.Reading.PreviewWall
@@ -1349,8 +1394,8 @@ then
 ### SoundWall.Reading.ReadPublicWall
 
 Authored path: `SoundWall.Reading.ReadPublicWall`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 96.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 110.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 98.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 112.
 
 ```reaction
 when RequestBoundary.request (path: "/wall/public", requestId, username)
@@ -1363,8 +1408,8 @@ then
 ### SoundWall.Reading.VisitWall
 
 Authored path: `SoundWall.Reading.VisitWall`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 100.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 112.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 102.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 114.
 
 ```reaction
 when RequestBoundary.request (path: "/wall/visit", requestId, session, username)
@@ -1375,8 +1420,8 @@ then
 ### SoundWall.Reading.VisitWall:friend#2
 
 Authored path: `SoundWall.Reading.VisitWall`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 100.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 112.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 102.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 114.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by SoundWall.Reading.VisitWall
@@ -1391,8 +1436,8 @@ then
 ### SoundWall.Reading.VisitWall:no-wall#2
 
 Authored path: `SoundWall.Reading.VisitWall`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 100.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 112.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 102.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 114.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by SoundWall.Reading.VisitWall
@@ -1406,8 +1451,8 @@ then
 ### SoundWall.Reading.VisitWall:not-friend#2
 
 Authored path: `SoundWall.Reading.VisitWall`.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 100.
-- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 112.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 102.
+- Covered by [Sound Wall](../design/compositions/SoundWall.md), line 114.
 
 ```reaction
 when UserAuthenticating.current (session, user), asked by SoundWall.Reading.VisitWall
@@ -1865,6 +1910,7 @@ not listed here have no explicit input contract.
 - `/suggestions/sent` — requires `session`
 - `/suggestions/withdraw` — requires `session`, `pitch`
 - `/wall/associate` — requires `session`, `label`, `description`, `visibility`
+- `/wall/color` — requires `session`, `association`, `color`
 - `/wall/examples/add` — requires `session`, `association`, `item`, `role`, `note`, `qualities`
 - `/wall/examples/remove` — requires `session`, `annotation`
 - `/wall/examples/update` — requires `session`, `annotation`, `role`, `note`, `qualities`

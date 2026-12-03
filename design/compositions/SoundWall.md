@@ -3,6 +3,7 @@
 The Sound Wall is one person's musical vocabulary. The session identifies the only
 actor who can [add a word](reaction:SoundWall.Definitions.Associate),
 [rename it or revise its description](reaction:SoundWall.Definitions.UpdateWord),
+[pick its record color](reaction:SoundWall.Definitions.SetColor),
 [change who can open it](reaction:SoundWall.Definitions.SetVisibility), or
 [remove it](reaction:SoundWall.Definitions.RemoveWord). The browser does not choose
 that actor. Requests accept words of up to 40 characters and descriptions of up to
@@ -21,6 +22,7 @@ transact across actions.
 SoundWall.Definitions.Associate at /wall/associate
 SoundWall.Definitions.UpdateWord at /wall/update
 SoundWall.Definitions.SetVisibility at /wall/visibility
+SoundWall.Definitions.SetColor at /wall/color
 SoundWall.Definitions.RemoveWord at /wall/remove
 ```
 
@@ -79,7 +81,7 @@ No single concept owns this relation, so it is recorded here.
 
 The [personal wall](reaction:SoundWall.Reading.ListWall) uses the
 [owner's vocabulary](former:SoundWall.Reading.PersonalWall). It lists every word
-that person has, in displayed-label order. Each word carries every example on it,
+that person has, in displayed-label order. The record color is shown to anyone who can open the word. Each word carries every example on it,
 with its track, role, note, qualities, and visibility, in annotation-identity order,
 and every suggestion made for it, with the contributor's username, track, note, fit,
 and the owner's response, in pitch-identity order.

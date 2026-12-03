@@ -1,4 +1,5 @@
 import { MongoServerError, type Collection, type Db } from "mongodb";
+import { DEFAULT_WORD_COLOR, type WordColor } from "../../shared/wordColors.ts";
 
 export class InvalidAssociation extends Error {}
 export class AssociationExists extends Error {}
@@ -13,6 +14,7 @@ interface Association extends Definition {
   _id: string;
   user: string;
   normalizedLabel: string;
+  color?: WordColor;
 }
 
 function displayLabel(label: string) {
@@ -64,6 +66,7 @@ export class AssociatingConcept {
         normalizedLabel: shown.toLowerCase(),
         description: text,
         visibility,
+        color: DEFAULT_WORD_COLOR,
       });
     } catch (error) {
       if (error instanceof MongoServerError && error.code === 11000) {
@@ -101,6 +104,13 @@ export class AssociatingConcept {
     return {};
   }
 
+  async setColor({ user, association, color }: OwnerAction & { color: WordColor }) {
+    const selector = await this.#byOwner({ user, association }, "You cannot edit another user's definition.");
+    const result = await this.associations.updateOne(selector, { $set: { color } });
+    if (!result.matchedCount) throw new UnknownAssociation("This word could not be found.");
+    return {};
+  }
+
   async remove({ user, association }: OwnerAction) {
     const selector = await this.#byOwner({ user, association }, "You cannot remove another user's definition.");
     const result = await this.associations.deleteOne(selector);
@@ -111,15 +121,15 @@ export class AssociatingConcept {
   async _byUser({ user }: { user: string }) {
     const rows = await this.associations.find({ user }).toArray();
     return rows
-      .map(({ _id, label, description, visibility }) => ({ association: _id, label, description, visibility }))
+      .map(({ _id, label, description, visibility, color = DEFAULT_WORD_COLOR }) => ({ association: _id, label, description, visibility, color }))
       .sort(byLabel);
   }
 
   async _get({ association }: { association: string }) {
     const row = await this.associations.findOne({ _id: association });
     if (!row) return [];
-    const { user, label, description, visibility } = row;
-    return [{ user, label, description, visibility }];
+    const { user, label, description, visibility, color = DEFAULT_WORD_COLOR } = row;
+    return [{ user, label, description, visibility, color }];
   }
 
   async #byOwner({ user, association }: OwnerAction, notOwner: string) {

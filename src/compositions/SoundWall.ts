@@ -1,6 +1,7 @@
 import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { each, form, former, is, no, reaction, when, where, whether } from "@mit-sdg/sync-engine/language";
 import { MAX_DESCRIPTION, MAX_WORD } from "../../shared/limits.ts";
+import { isWordColor } from "../../shared/wordColors.ts";
 import { concepts } from "../concepts.ts";
 import { boundedText, soundcloudTrack, identity, note, pickedQualities, session, username, validator } from "./validators.ts";
 
@@ -42,6 +43,12 @@ const visibilityInput = validator(
   ["session", "association", "visibility"],
   (value) => session(value) && identity(value.association) && wordVisibility(value.visibility),
   "Expected a word and a visibility.",
+);
+
+const colorInput = validator(
+  ["session", "association", "color"],
+  (value) => session(value) && identity(value.association) && isWordColor(value.color),
+  "Expected a word and a record color.",
 );
 
 const associationInput = validator(
@@ -104,18 +111,19 @@ export const WordAfterWrite = former(
 const PersonalWall = former(
   "the personal sound wall (user)",
   ({ user }, {
-    association, label, description, visibility,
+    association, label, description, visibility, color,
     annotation, item, role, note, qualities, exampleVisibility,
     pitch, contributor, contributorName, pitchedItem, pitchNote, fit, response,
   }) =>
     form({
-      words: each(Associating._byUser({ user }).is({ association, label, description, visibility }))
+      words: each(Associating._byUser({ user }).is({ association, label, description, visibility, color }))
         .arranged(label)
         .form({
           association,
           label,
           description,
           visibility,
+          color,
           examples: each(Annotating._forContext({ context: association }).is({
             annotation, item, role, note, qualities, visibility: exampleVisibility,
           })).arranged(annotation).form({ annotation, item, role, note, qualities, visibility: exampleVisibility }),
@@ -136,9 +144,9 @@ const PersonalWall = former(
  */
 export const VisibleWall = former(
   "the sound wall of (user) open to (levels)",
-  ({ user, levels }, { association, label, description, visibility, annotation, item, role, note, qualities }) =>
+  ({ user, levels }, { association, label, description, visibility, color, annotation, item, role, note, qualities }) =>
     form({
-      words: each(Associating._byUser({ user }).is({ association, label, description, visibility }))
+      words: each(Associating._byUser({ user }).is({ association, label, description, visibility, color }))
         .where(is.among(visibility, levels))
         .arranged(label)
         .form({
@@ -146,6 +154,7 @@ export const VisibleWall = former(
           label,
           description,
           visibility,
+          color,
           examples: each(Annotating._forContext({ context: association }).is({
             annotation, item, role, note, qualities, visibility: "SHARED",
           })).arranged(annotation).form({ annotation, item, role, note, qualities }),
@@ -175,6 +184,12 @@ const SetVisibility = endpoint("/wall/visibility", ({ session, user, association
     .then(UserAuthenticating.current({ session }).responds({ user }))
     .then(Associating.setVisibility({ user, association, visibility }).responds({}))
     .then(respond({})), { input: { required: ["session", "association", "visibility"] }, validators: { input: visibilityInput } });
+
+const SetColor = endpoint("/wall/color", ({ session, user, association, color }) =>
+  receive({ session, association, color })
+    .then(UserAuthenticating.current({ session }).responds({ user }))
+    .then(Associating.setColor({ user, association, color }).responds({}))
+    .then(respond({})), { input: { required: ["session", "association", "color"] }, validators: { input: colorInput } });
 
 const RemoveWord = endpoint("/wall/remove", ({ session, user, association }) =>
   receive({ session, association })
@@ -283,7 +298,7 @@ const PreviewWall = endpoint("/wall/preview", ({ session, user }) =>
     })), { input: { required: ["session"] }, validators: { input: sessionOnly } });
 
 export const composition = {
-  Definitions: { Associate, UpdateWord, SetVisibility, RemoveWord },
+  Definitions: { Associate, UpdateWord, SetVisibility, SetColor, RemoveWord },
   Examples: { AddExample, WordAfterWrite, UpdateExample, SetExampleVisibility, RemoveExample, ClearExamplesOfMissingWord },
   Reading: { ListWall, PersonalWall, ReadPublicWall, MissingWall, VisitWall, PreviewWall, VisibleWall },
 };

@@ -86,6 +86,10 @@ unanswered.
   that the person sees "Could not send your suggestion. Your pick is still here. Try
   again.", that their note is kept, and that sending again succeeds.
 
+The record color endpoint follows the same authenticated write path as changing
+word visibility. The session lookup and ownership check either return or refuse.
+The color validator rejects values outside the palette before the write runs.
+
 **What would catch a real gap.** The privacy sweep (`tests/integration/privacy.test.ts`)
 calls every route as four kinds of reader. Each test has a 15-second limit, shorter
 than the engine's 30-second timeout, so any route that leaves a request unanswered

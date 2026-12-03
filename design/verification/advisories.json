@@ -57,6 +57,10 @@
   },
   {
     "code": "MISSING_ENDPOINT_FALLBACK",
+    "message": "Endpoint \"SoundWall.Definitions.SetColor\" at \"/wall/color\" has no recognized total answer path; an admitted request can time out when every answer guard drops."
+  },
+  {
+    "code": "MISSING_ENDPOINT_FALLBACK",
     "message": "Endpoint \"SoundWall.Definitions.SetVisibility\" at \"/wall/visibility\" has no recognized total answer path; an admitted request can time out when every answer guard drops."
   },
   {

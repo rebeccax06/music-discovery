@@ -1,4 +1,5 @@
 import { ref } from "vue/dist/vue.esm-bundler.js";
+import type { WordColor } from "../shared/wordColors.ts";
 import { api } from "./api.ts";
 import { explain, type Action } from "./messages.ts";
 import type { Audience, Example, Failure, Fit, PublicWord, Word } from "./types.ts";
@@ -60,6 +61,8 @@ export function useWall(sessionEnded: () => void) {
     change("saveWord", () => api.wall.update({ association, label, description }));
   const setWordVisibility = (association: string, visibility: Audience) =>
     change("shareWord", () => api.wall.visibility({ association, visibility }));
+  const setWordColor = (association: string, color: WordColor) =>
+    change("colorWord", () => api.wall.color({ association, color }));
   const removeWord = (association: string) =>
     change("removeWord", () => api.wall.remove({ association }));
 
@@ -120,7 +123,7 @@ export function useWall(sessionEnded: () => void) {
 
   return {
     words, loading, loadError, load, clear,
-    createWord, saveWord, setWordVisibility, removeWord,
+    createWord, saveWord, setWordVisibility, setWordColor, removeWord,
     addExample, saveExample, setExampleVisibility, removeExample,
     review, promote, shareAllAndOpen, preview,
   };

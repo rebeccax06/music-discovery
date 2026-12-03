@@ -125,6 +125,7 @@ export type SoundItOutWire = {
           "wall": {
             "words": {
               "association": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>>;
+              "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["color"]>>;
               "description": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["description"]>>;
               "examples": {
                 "annotation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["_forContext"]>>>, ["annotation"]>>;
@@ -302,6 +303,15 @@ export type SoundItOutWire = {
     };
     error: { error: AppWideError | "ASSOCIATION_EXISTS" | "INVALID_ASSOCIATION" | "INVALID_INPUT" | "UNKNOWN_SESSION" };
   };
+  "/wall/color": {
+    input: {
+      "association": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Associating"]["setColor"]>[0], ["association"]>>;
+      "color": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Associating"]["setColor"]>[0], ["color"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["UserAuthenticating"]["current"]>[0], ["session"]>>;
+    };
+    output: Record<string, never>;
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_OWNER" | "UNKNOWN_ASSOCIATION" | "UNKNOWN_SESSION" };
+  };
   "/wall/examples/add": {
     input: {
       "association": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Associating"]["_get"]>[0], ["association"]>>;
@@ -355,6 +365,7 @@ export type SoundItOutWire = {
       "wall": {
         "words": {
           "association": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>>;
+          "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["color"]>>;
           "description": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["description"]>>;
           "examples": {
             "annotation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["_forContext"]>>>, ["annotation"]>>;
@@ -387,6 +398,7 @@ export type SoundItOutWire = {
       "anyone": {
         "words": {
           "association": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>>;
+          "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["color"]>>;
           "description": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["description"]>>;
           "examples": {
             "annotation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["_forContext"]>>>, ["annotation"]>>;
@@ -402,6 +414,7 @@ export type SoundItOutWire = {
       "friends": {
         "words": {
           "association": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>>;
+          "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["color"]>>;
           "description": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["description"]>>;
           "examples": {
             "annotation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["_forContext"]>>>, ["annotation"]>>;
@@ -426,6 +439,7 @@ export type SoundItOutWire = {
       "wall": {
         "words": {
           "association": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>>;
+          "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["color"]>>;
           "description": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["description"]>>;
           "examples": {
             "annotation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["_forContext"]>>>, ["annotation"]>>;
@@ -478,6 +492,7 @@ export type SoundItOutWire = {
       "wall": {
         "words": {
           "association": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>>;
+          "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["color"]>>;
           "description": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["description"]>>;
           "examples": {
             "annotation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["_forContext"]>>>, ["annotation"]>>;
@@ -495,6 +510,7 @@ export type SoundItOutWire = {
       "wall": {
         "words": {
           "association": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>>;
+          "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["color"]>>;
           "description": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["description"]>>;
           "examples": {
             "annotation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["_forContext"]>>>, ["annotation"]>>;
@@ -607,6 +623,7 @@ export type SoundItOutWireHttp = {
           "wall": {
             "words": {
               "association": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>>;
+              "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["color"]>>;
               "description": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["description"]>>;
               "examples": {
                 "annotation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["_forContext"]>>>, ["annotation"]>>;
@@ -771,6 +788,14 @@ export type SoundItOutWireHttp = {
     };
     error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };
+  "/wall/color": {
+    input: {
+      "association": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Associating"]["setColor"]>[0], ["association"]>>;
+      "color": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Associating"]["setColor"]>[0], ["color"]>>;
+    };
+    output: Record<string, never>;
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
   "/wall/examples/add": {
     input: {
       "association": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Associating"]["_get"]>[0], ["association"]>>;
@@ -818,6 +843,7 @@ export type SoundItOutWireHttp = {
       "wall": {
         "words": {
           "association": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>>;
+          "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["color"]>>;
           "description": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["description"]>>;
           "examples": {
             "annotation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["_forContext"]>>>, ["annotation"]>>;
@@ -848,6 +874,7 @@ export type SoundItOutWireHttp = {
       "anyone": {
         "words": {
           "association": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>>;
+          "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["color"]>>;
           "description": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["description"]>>;
           "examples": {
             "annotation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["_forContext"]>>>, ["annotation"]>>;
@@ -863,6 +890,7 @@ export type SoundItOutWireHttp = {
       "friends": {
         "words": {
           "association": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>>;
+          "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["color"]>>;
           "description": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["description"]>>;
           "examples": {
             "annotation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["_forContext"]>>>, ["annotation"]>>;
@@ -887,6 +915,7 @@ export type SoundItOutWireHttp = {
       "wall": {
         "words": {
           "association": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>>;
+          "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["color"]>>;
           "description": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["description"]>>;
           "examples": {
             "annotation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["_forContext"]>>>, ["annotation"]>>;
@@ -935,6 +964,7 @@ export type SoundItOutWireHttp = {
       "wall": {
         "words": {
           "association": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>>;
+          "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["color"]>>;
           "description": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["description"]>>;
           "examples": {
             "annotation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["_forContext"]>>>, ["annotation"]>>;
@@ -952,6 +982,7 @@ export type SoundItOutWireHttp = {
       "wall": {
         "words": {
           "association": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["association"]>>;
+          "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["color"]>>;
           "description": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Associating"]["_byUser"]>>>, ["description"]>>;
           "examples": {
             "annotation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Annotating"]["_forContext"]>>>, ["annotation"]>>;

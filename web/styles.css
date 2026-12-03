@@ -2109,3 +2109,49 @@ main {
 .deny-button:hover {
   border-color: var(--ink);
 }
+
+/* The sleeve keeps its dark text readable over a light tint of the chosen vinyl. */
+.sleeve[data-word-color] .cover {
+  background: color-mix(in srgb, var(--vinyl) 22%, var(--surface));
+}
+.word-record {
+  position: relative;
+}
+.word-color-swatch {
+  position: absolute;
+  inset-block-end: var(--space-2);
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 1px var(--control-border);
+}
+.word-color-swatch:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.word-color-edit {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  line-height: 1;
+}
+.word-color-swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.word-color-swatch input:disabled {
+  cursor: default;
+}
