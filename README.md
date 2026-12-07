@@ -6,6 +6,12 @@ one. The app writes a draft description from those picks. You share the word wit
 friends or with anyone. Friends listen and suggest songs, and you review each
 suggestion privately and decide whether it joins your examples.
 
+## F6 User Testing Deliverables
+
+- [Task List](final-proj-deliverables/user-testing/tasklist.md)
+- [P1 Study Report](final-proj-deliverables/user-testing/Report1.md)
+- [P2 Study Report](final-proj-deliverables/user-testing/Report2.md)
+- [Summary, flaws, improvements](final-proj-deliverables/user-testing/flawsandimprovements.md)
 ## F5 beta checkpoint
 
 - [Deployed Sound It Out app](https://sound-it-out.mit-sdg.dev/)
