@@ -2,9 +2,9 @@
 
 ## Agenda
 
-- Review the two user studies and confirm what remains for the F6 submission (10 minutes).
+- Review the two user studies and discuss which finding has the clearest impact on the main journey (10 minutes).
 - Choose one study-driven improvement for F7 and agree on how to check it (10 minutes).
-- Confirm owners and timing for the final demo, report, and deployment check (10 minutes).
+- Confirm owners for the project fair demo, report, repository cleanup, and final deployment (10 minutes).
 
 ## Progress and design changes
 
@@ -12,10 +12,11 @@ The beta is live, and the task list, two study reports, and findings are linked 
 
 ## Issues to discuss
 
-- Confirm that the submitter has both recording links and that course staff can open them. F6 is due tonight at 11:59 p.m. ET. [F6 handout](https://61040.github.io/fa26/assignments/f6/)
 - Should the F7 improvement make the generated description easier to understand? Consider showing which song qualities shaped the draft and making it clear when two songs have different traits. Recheck the case with one instrumental song and one with singing, and see whether someone can explain what changed after editing a quality.
-- For the final demo, walk through two friends interpreting the same word through songs, sharing the word, and responding to a suggestion. Agree on who will rehearse the journey, update the report with the F6 finding and retest, and verify the deployed build before the December 9 Project Fair. [Course schedule](https://61040.github.io/fa26/schedule/)
+- Who will write the two- to three-page report for a reader outside the class? Cover the original problem, how the design evolved, what we built, and what changed after the studies. Include a screenshot or a concrete example from the study and link the report from the README.
+- Who will deploy and check the improvement before the December 9 Project Fair? Rehearse the live journey on the demo laptop, from building and sharing a word to responding to a friend's suggestion. [Course schedule](https://61040.github.io/fa26/schedule/)
+- Who will check the README and handle the single team submission by Wednesday, December 9 at 11:59 p.m. ET? It includes the specific repo commit, deployed app URL, and report link. Each teammate writes and submits their own reflection from their personal repository.
 
 ## Plans and decisions
 
-Record the improvement we choose, who will implement and check it, and who will handle the final demo and report.
+Record the improvement we choose, how we will verify it on the deployed app, and who will handle the report, demo, and team submission.
