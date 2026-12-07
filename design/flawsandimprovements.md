@@ -2,7 +2,7 @@
 
 **level** Conceptual, because it's a gap between the app's intentions and a user's evaluation
 
-**severity** 
+**severity** Minor in terms of task completion, as users were able to achieve intended goals and recovered fine.
 
 **problem description**
 During a debrief, both participants expressed confusion as to why they would use this app to describe music taste. P2 stated that they would just send a spotify link to their friends, and P1 made a similar statement. 
@@ -43,3 +43,4 @@ Text misalignment and moving from checkboxes to buttons can be patched quite qui
 #### UI Overhauls
 We could take this opportunity to break out of the typical website flow. Could switch to a similar wall-first approach as in Flaw 1's overhaul.
 #### Priority List
+With the time remaining, current priority should be toward increasing the clarity behind the emotional description generation as well as fixing the minor UI/UX problems. The first flaw would require a complete reworking of the application, and may be an extrapolation from the specific study participants. The second and third flaws are more objective problems that could improve the user experience for all participants.
