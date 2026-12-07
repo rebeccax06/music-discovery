@@ -684,6 +684,19 @@ follows it. It plays from its track number only. A second browser that never saw
 link names it on the public word. A scripted check against the real SoundCloud added
 Forss's "Soulhack" from its link.
 
+## D24. The song picker explains what typing filters
+
+Both study participants expected the track-or-artist field to search SoundCloud.
+One needed help after a title returned no results. The picker now labels the field
+**Filter the song library**. **Paste a SoundCloud track link** is a separate control
+above it, and songs added that way stay above the library filter. When the library
+has no match, the message names the library and suggests pasting a track link.
+[Study findings](../final-proj-deliverables/user-testing/flawsandimprovements.md#flaw-3-variety-of-ui-annoyances)
+
+Journey E checks that an artist query narrows the library, an absent title gets
+the library-specific message, and the person can paste and add a song while the
+filter is active. Clearing the filter restores the library list.
+
 ## How generated code was checked
 
 Most code in this increment was written with a coding agent. Before building on it:

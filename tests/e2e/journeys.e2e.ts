@@ -89,7 +89,7 @@ describe("Journey A: build a word from music", () => {
     const description = alex.getByRole("region", { name: "What this word means to you" });
     expect(await description.innerText()).toBe("Edit description");
     await visible(alex.getByRole("heading", { name: "Add a song to Dreamy" }));
-    await visible(alex.getByPlaceholder("Paste a SoundCloud link"));
+    await visible(alex.getByLabel("Paste a SoundCloud track link"));
     expect(await alex.getByText("Add a song that sounds dreamy to you.").count()).toBe(0);
 
     const helpButton = alex.getByRole("button", { name: "Help with this word page" });
@@ -1044,7 +1044,13 @@ describe("Journey E: add a song from a SoundCloud link", () => {
       await createAccount(page, name);
       await page.getByRole("button", { name: "Dreamy", exact: true }).click();
       await visible(page.getByRole("heading", { name: "Dreamy", exact: true, level: 1 }));
-      const box = page.getByLabel("SoundCloud link");
+      const box = page.getByLabel("Paste a SoundCloud track link");
+      const filter = page.getByRole("searchbox", { name: "Filter the song library" });
+      await filter.fill("Forss");
+      await visible(song(page, "Flickermood"));
+      await gone(song(page, "Chill Day"));
+      await filter.fill("Rain on Tin");
+      await visible(page.getByRole("status").filter({ hasText: "No library tracks match “Rain on Tin”." }));
 
       // What is not a song on SoundCloud is refused beside the box, and nothing is chosen.
       for (const [text, reason] of [
@@ -1065,6 +1071,8 @@ describe("Journey E: add a song from a SoundCloud link", () => {
       await visible(page.locator(".artist-group").filter({ hasText: "From your links" }).getByText("Rain on Tin"));
       await visible(row.getByText("Some Artist"));
       expect(await box.inputValue()).toBe("");
+      expect(await filter.inputValue()).toBe("Rain on Tin");
+      await gone(song(page, "Chill Day"));
       // It is chosen at once, and continues like any song: nothing is picked for a song the app does not know.
       await visible(row.getByText("0 of 5"));
       expect(await row.getByText("Picked to start, change any").count()).toBe(0);
@@ -1077,6 +1085,8 @@ describe("Journey E: add a song from a SoundCloud link", () => {
       await visible(added.getByText("The patter."));
       await visible(page.getByText("For you, “Dreamy” means warm bass."));
       await snap(page, "e1-song-from-link");
+      await filter.clear();
+      await visible(song(page, "Chill Day"));
 
       // Played from its track number only, in SoundCloud's player.
       await added.getByRole("button", { name: "Play Rain on Tin by Some Artist" }).click();

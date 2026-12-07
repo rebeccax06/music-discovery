@@ -1133,6 +1133,13 @@ button.chip:hover:enabled {
   min-width: 0;
   font-size: var(--text-control);
 }
+.library-filter {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.library-filter [role="status"]:empty {
+  position: absolute;
+}
 .starting-picks {
   margin-bottom: calc(-1 * var(--space-2));
 }

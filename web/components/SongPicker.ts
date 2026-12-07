@@ -59,11 +59,14 @@ export default defineComponent({
         : catalog;
     });
     // Group the library by artist, so each artist is named once and the list reads as a shelf.
-    const groups = computed(() => {
+    const sections = computed(() => {
       const byArtist = new Map<string, typeof tracks.value>();
       for (const entry of tracks.value) byArtist.set(entry.artist, [...(byArtist.get(entry.artist) ?? []), entry]);
-      const shelf = [...byArtist.entries()].map(([artist, entries]) => ({ artist, entries, links: false }));
-      return linked.value.length && !props.only ? [{ artist: "From your links", entries: linked.value, links: true }, ...shelf] : shelf;
+      const library = [...byArtist.entries()].map(([artist, entries]) => ({ artist, entries, links: false }));
+      const librarySection = { name: "library", groups: library };
+      return linked.value.length && !props.only
+        ? [{ name: "links", groups: [{ artist: "From your links", entries: linked.value, links: true }] }, librarySection]
+        : [librarySection];
     });
 
     // Pasting a SoundCloud link adds that song to the list and chooses it, so it continues as any song does.
@@ -129,7 +132,7 @@ export default defineComponent({
     }
 
     return {
-      id, groups, query, chosen, picked, untouched, note, pending, error, root, showFilter, tracks, choose, unchoose, send, MAX_NOTE,
+      id, sections, query, chosen, picked, untouched, note, pending, error, root, showFilter, tracks, choose, unchoose, send, MAX_NOTE,
       link, linkError, linking, addLink,
     };
   },
@@ -141,20 +144,23 @@ export default defineComponent({
       </div>
       <slot name="intro"></slot>
       <form v-if="!only" class="paste-link" novalidate @submit.prevent="addLink" :aria-busy="linking">
-        <label :for="id + '-link'" class="visually-hidden">SoundCloud link</label>
+        <label :for="id + '-link'">Paste a SoundCloud track link</label>
         <div class="link-row">
-          <input :id="id + '-link'" v-model="link" type="url" inputmode="url" placeholder="Paste a SoundCloud link" autocomplete="off"
+          <input :id="id + '-link'" v-model="link" type="url" inputmode="url" placeholder="https://soundcloud.com/artist/track" autocomplete="off"
             spellcheck="false" :readonly="linking" :aria-invalid="linkError ? 'true' : undefined" :aria-describedby="linkError ? id + '-link-error' : undefined">
           <button class="action" :disabled="linking || pending">{{ linking ? 'Finding…' : 'Add link' }}</button>
         </div>
         <p v-if="linkError" :id="id + '-link-error'" class="error" role="alert">{{ linkError }}</p>
       </form>
-      <input v-if="showFilter" v-model="query" class="search" type="search" placeholder="Find a track or artist"
-        aria-label="Find a track or artist" autocomplete="off">
-      <p v-if="!tracks.length" class="meta" role="status">No tracks match “{{ query.trim() }}”.</p>
-      <section v-for="group in groups" :key="group.artist" class="artist-group" :aria-label="group.artist">
-        <p v-if="!only" class="section-label artist-name" aria-hidden="true">{{ group.artist }}</p>
-        <ul class="songs">
+      <template v-for="section in sections" :key="section.name">
+        <div v-if="section.name === 'library' && showFilter" class="field library-filter">
+          <label :for="id + '-filter'">Filter the song library</label>
+          <input :id="id + '-filter'" v-model="query" class="search" type="search" placeholder="Track title or artist" autocomplete="off">
+          <p role="status" class="meta"><template v-if="!tracks.length">No library tracks match “{{ query.trim() }}”. Try a different title or artist, or paste a SoundCloud track link above.</template></p>
+        </div>
+        <section v-for="group in section.groups" :key="group.artist" class="artist-group" :aria-label="group.artist">
+          <p v-if="!only" class="section-label artist-name" aria-hidden="true">{{ group.artist }}</p>
+          <ul class="songs">
             <li v-for="entry in group.entries" :key="entry.track" class="song" :class="{ 'is-chosen': chosen === entry.track }">
               <TrackPlayer :track="entry.track" :show-artist="!!only || group.links">
                 <span v-if="taken[entry.track]" class="audience">{{ taken[entry.track] }}</span>
@@ -179,8 +185,9 @@ export default defineComponent({
                 </div>
               </form>
             </li>
-        </ul>
-      </section>
+          </ul>
+        </section>
+      </template>
     </section>
   `,
 });
