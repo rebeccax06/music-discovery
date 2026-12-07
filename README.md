@@ -10,7 +10,7 @@ suggestion privately and decide whether it joins your examples.
 
 - [Task List](final-proj-deliverables/user-testing/tasklist.md)
 - [P1 Study Report](final-proj-deliverables/user-testing/Report1.md)
-- [P2 Study Report](final-proj-deliverables/user-testitng/Report2.md)
+- [P2 Study Report](final-proj-deliverables/user-testing/Report2.md)
 - [Summary, flaws, improvements](final-proj-deliverables/user-testing/flawsandimprovements.md)
 ## F5 beta checkpoint
 
