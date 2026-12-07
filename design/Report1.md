@@ -13,4 +13,4 @@ Completed without intervention, and user aligned with intentions by creating a n
 #### Receive Pitch
 Completed without intervention. User successfully found the friend request and approved the suggestion, but there was a bit of confusion on if the suggestion was added to their wall or just within the suggestions tab, which indicates an evaluation gulf.
 #### Pitch to a Friend
-Completed without intervention. They successfuly sent a pitch to the dummy account, but 
+Completed without intervention.They successfuly sent a pitch to the dummy account. Noticed the suggest a song button text not being centered. 
