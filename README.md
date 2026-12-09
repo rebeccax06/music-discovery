@@ -52,10 +52,6 @@ suggestion privately and decide whether it joins your examples.
 or from a pasted link, not excerpts. Descriptions are built from the qualities people pick, not from listening to
 the audio. See [what is deferred](final-proj-deliverables/f4-development-plan.md#3-deferred-and-the-condition-for-picking-each-up).
 
-## F6 user testing
-
-[Study task list and facilitator guide](design/user-testing.md) for the two recorded sessions on the deployed beta.
-
 ## What works today
 
 - Accounts: sign in with a Sound It Out password or with Commons, stay signed in, and sign out.
