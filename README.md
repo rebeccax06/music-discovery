@@ -6,6 +6,10 @@ one. The app writes a draft description from those picks. You share the word wit
 friends or with anyone. Friends listen and suggest songs, and you review each
 suggestion privately and decide whether it joins your examples.
 
+## F7 final report
+
+[Final Report](final-proj-deliverables/f7-project-report.md)
+
 ## F6 User Testing Deliverables
 
 - [Task List](final-proj-deliverables/user-testing/tasklist.md)
